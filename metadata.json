@@ -1,0 +1,6 @@
+{
+  "name": "MotoRush",
+  "description": "2D motorcycle stunt racing game with custom physics, 30 levels, 8 unlockable bikes, stunts, upgrades, and offline progression.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

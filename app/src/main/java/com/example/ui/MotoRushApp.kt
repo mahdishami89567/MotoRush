@@ -1,0 +1,199 @@
+package com.example.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.example.ui.theme.CyberCyan
+import com.example.ui.theme.ElevatedCard
+import com.example.ui.theme.TextPrimary
+
+object MotoRoutes {
+    const val SPLASH = "splash"
+    const val MAIN_MENU = "main_menu"
+    const val LEVELS = "levels"
+    const val GARAGE = "garage"
+    const val DAILY = "daily"
+    const val PROFILE = "profile"
+    const val SETTINGS = "settings"
+    const val GAME = "game"
+}
+
+@Composable
+fun MotoRushApp(
+    viewModel: MotoRushViewModel = viewModel(),
+) {
+    val navController = rememberNavController()
+    val progress by viewModel.progress.collectAsState()
+    val toastMsg by viewModel.toastMessage.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> viewModel.onAppBackground()
+                Lifecycle.Event.ON_RESUME -> viewModel.onAppForeground()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(toastMsg) {
+        val msg = toastMsg
+        if (msg != null) {
+            snackbarHostState.showSnackbar(msg)
+            viewModel.clearToast()
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        NavHost(
+            navController = navController,
+            startDestination = MotoRoutes.SPLASH,
+        ) {
+            composable(MotoRoutes.SPLASH) {
+                SplashScreen(
+                    onFinished = {
+                        viewModel.musicManager.start()
+                        navController.navigate(MotoRoutes.MAIN_MENU) {
+                            popUpTo(MotoRoutes.SPLASH) { inclusive = true }
+                        }
+                    }
+                )
+            }
+
+            composable(MotoRoutes.MAIN_MENU) {
+                MainMenuScreen(
+                    progress = progress,
+                    onPlayClick = { levelNum ->
+                        viewModel.soundManager.playClick()
+                        viewModel.startLevel(levelNum)
+                        navController.navigate(MotoRoutes.GAME)
+                    },
+                    onLevelsClick = {
+                        viewModel.soundManager.playClick()
+                        navController.navigate(MotoRoutes.LEVELS)
+                    },
+                    onGarageClick = {
+                        viewModel.soundManager.playClick()
+                        navController.navigate(MotoRoutes.GARAGE)
+                    },
+                    onDailyClick = {
+                        viewModel.soundManager.playClick()
+                        navController.navigate(MotoRoutes.DAILY)
+                    },
+                    onProfileClick = {
+                        viewModel.soundManager.playClick()
+                        navController.navigate(MotoRoutes.PROFILE)
+                    },
+                    onSettingsClick = {
+                        viewModel.soundManager.playClick()
+                        navController.navigate(MotoRoutes.SETTINGS)
+                    },
+                )
+            }
+
+            composable(MotoRoutes.LEVELS) {
+                LevelSelectionScreen(
+                    progress = progress,
+                    onSelectLevel = { levelNum ->
+                        viewModel.soundManager.playClick()
+                        viewModel.startLevel(levelNum)
+                        navController.navigate(MotoRoutes.GAME)
+                    },
+                    onBack = { navController.popBackStack() },
+                )
+            }
+
+            composable(MotoRoutes.GARAGE) {
+                GarageScreen(
+                    progress = progress,
+                    onSelectOrBuyBike = { bikeId -> viewModel.selectOrBuyBike(bikeId) },
+                    onUpgradeBike = { bikeId, cat -> viewModel.upgradeBike(bikeId, cat) },
+                    onCustomizeColor = { bikeId, colorInt -> viewModel.setBikeCustomColor(bikeId, colorInt) },
+                    onBack = { navController.popBackStack() },
+                )
+            }
+
+            composable(MotoRoutes.DAILY) {
+                DailyRewardsMissionsScreen(
+                    progress = progress,
+                    onClaimDailyReward = { viewModel.claimDailyReward() },
+                    onClaimMission = { id -> viewModel.claimMissionReward(id) },
+                    onBack = { navController.popBackStack() },
+                )
+            }
+
+            composable(MotoRoutes.PROFILE) {
+                ProfileAchievementsScreen(
+                    progress = progress,
+                    onClaimAchievement = { id -> viewModel.claimAchievementReward(id) },
+                    onShareProfile = { viewModel.shareProfileChallenge(context) },
+                    onBack = { navController.popBackStack() },
+                )
+            }
+
+            composable(MotoRoutes.SETTINGS) {
+                SettingsScreen(
+                    progress = progress,
+                    onUpdateSettings = { t -> viewModel.updateSettings(t) },
+                    onSetGraphicsQuality = { q -> viewModel.setGraphicsQuality(q) },
+                    onResetProgress = { viewModel.resetProgress() },
+                    onBack = { navController.popBackStack() },
+                )
+            }
+
+            composable(MotoRoutes.GAME) {
+                GameScreen(
+                    engine = viewModel.gameEngine,
+                    onRetry = { viewModel.restartCurrentLevel() },
+                    onNextLevel = { nextNum -> viewModel.startLevel(nextNum) },
+                    onShareScore = { lvl, score, stars, timeSec ->
+                        viewModel.shareScore(context, lvl, score, stars, timeSec)
+                    },
+                    onExitToMenu = {
+                        viewModel.soundManager.pauseEngineLoop()
+                        navController.popBackStack(MotoRoutes.MAIN_MENU, inclusive = false)
+                    },
+                )
+            }
+        }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 24.dp, start = 16.dp, end = 16.dp),
+        ) { data ->
+            Snackbar(
+                snackbarData = data,
+                containerColor = ElevatedCard,
+                contentColor = TextPrimary,
+                actionColor = CyberCyan,
+            )
+        }
+    }
+}

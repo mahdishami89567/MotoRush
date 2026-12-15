@@ -1,0 +1,248 @@
+package com.example.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.example.entities.BikeUpgrades
+import com.example.entities.MotorcycleCatalog
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import org.json.JSONArray
+import org.json.JSONObject
+
+private val Context.motoRushDataStore: DataStore<Preferences> by preferencesDataStore(name = "motorush_progress_v1")
+
+class PlayerDataStore(private val context: Context) {
+    private val progressKey = stringPreferencesKey("player_progress_json")
+
+    val progressFlow: Flow<PlayerProgress> = context.motoRushDataStore.data.map { prefs ->
+        val raw = prefs[progressKey]
+        if (raw.isNullOrBlank()) PlayerProgress() else decodeProgress(raw)
+    }
+
+    suspend fun updateProgress(transform: (PlayerProgress) -> PlayerProgress) {
+        context.motoRushDataStore.edit { prefs ->
+            val current = prefs[progressKey]?.let { decodeProgress(it) } ?: PlayerProgress()
+            val updated = transform(current)
+            prefs[progressKey] = encodeProgress(updated)
+        }
+    }
+
+    suspend fun resetAllProgress() {
+        context.motoRushDataStore.edit { prefs ->
+            val currentSettings = prefs[progressKey]?.let { decodeProgress(it).settings } ?: GameSettings()
+            prefs[progressKey] = encodeProgress(PlayerProgress(settings = currentSettings))
+        }
+    }
+
+    companion object {
+        fun encodeProgress(p: PlayerProgress): String {
+            val root = JSONObject()
+            root.put("coins", p.coins.coerceAtLeast(0))
+            root.put("selectedBikeId", p.selectedBikeId)
+            root.put("unlockedBikeIds", JSONArray(p.unlockedBikeIds.toList()))
+
+            val upgradesObj = JSONObject()
+            for ((bikeId, up) in p.bikeUpgrades) {
+                upgradesObj.put(
+                    bikeId,
+                    JSONObject().apply {
+                        put("engine", up.engine)
+                        put("acceleration", up.acceleration)
+                        put("brakes", up.brakes)
+                        put("suspension", up.suspension)
+                        put("airControl", up.airControl)
+                    }
+                )
+            }
+            root.put("bikeUpgrades", upgradesObj)
+
+            val colorsObj = JSONObject()
+            for ((bikeId, color) in p.bikeCustomColors) {
+                colorsObj.put(bikeId, color)
+            }
+            root.put("bikeCustomColors", colorsObj)
+
+            root.put("highestUnlockedLevel", p.highestUnlockedLevel)
+            val recordsObj = JSONObject()
+            for ((lvl, rec) in p.levelRecords) {
+                recordsObj.put(
+                    lvl.toString(),
+                    JSONObject().apply {
+                        put("levelNumber", rec.levelNumber)
+                        put("completed", rec.completed)
+                        put("stars", rec.stars)
+                        put("bestTimeSec", rec.bestTimeSec.toDouble())
+                        put("bestScore", rec.bestScore)
+                    }
+                )
+            }
+            root.put("levelRecords", recordsObj)
+
+            root.put("unlockedAchievements", JSONArray(p.unlockedAchievements.toList()))
+            root.put("claimedAchievements", JSONArray(p.claimedAchievements.toList()))
+            root.put("totalDistanceMeters", p.totalDistanceMeters.toDouble())
+            root.put("totalLevelsCompleted", p.totalLevelsCompleted)
+            root.put("totalCoinsCollected", p.totalCoinsCollected)
+            root.put("totalStunts", p.totalStunts)
+            root.put("totalBackflips", p.totalBackflips)
+            root.put("totalFrontflips", p.totalFrontflips)
+            root.put("totalPerfectLandings", p.totalPerfectLandings)
+            root.put("totalCrashes", p.totalCrashes)
+            root.put("highestScore", p.highestScore)
+            root.put("lastDailyRewardEpochDay", p.lastDailyRewardEpochDay)
+            root.put("dailyStreak", p.dailyStreak)
+            root.put("missionEpochDay", p.missionEpochDay)
+
+            val missionsObj = JSONObject()
+            for ((id, m) in p.missions) {
+                missionsObj.put(
+                    id,
+                    JSONObject().apply {
+                        put("id", m.id)
+                        put("progress", m.progress)
+                        put("claimed", m.claimed)
+                    }
+                )
+            }
+            root.put("missions", missionsObj)
+
+            root.put(
+                "settings",
+                JSONObject().apply {
+                    put("musicEnabled", p.settings.musicEnabled)
+                    put("sfxEnabled", p.settings.sfxEnabled)
+                    put("vibrationEnabled", p.settings.vibrationEnabled)
+                    put("graphicsQuality", p.settings.graphicsQuality.level)
+                    put("controlSensitivity", p.settings.controlSensitivity.toDouble())
+                    put("languageCode", p.settings.languageCode)
+                }
+            )
+            return root.toString()
+        }
+
+        fun decodeProgress(raw: String): PlayerProgress {
+            return try {
+                val root = JSONObject(raw)
+                val unlockedBikes = mutableSetOf<String>()
+                val bikesArr = root.optJSONArray("unlockedBikeIds")
+                if (bikesArr != null) {
+                    for (i in 0 until bikesArr.length()) unlockedBikes.add(bikesArr.getString(i))
+                }
+                if (unlockedBikes.isEmpty()) unlockedBikes.add(MotorcycleCatalog.bikes.first().id)
+
+                val upgrades = mutableMapOf<String, BikeUpgrades>()
+                val upObj = root.optJSONObject("bikeUpgrades")
+                if (upObj != null) {
+                    val keys = upObj.keys()
+                    while (keys.hasNext()) {
+                        val k = keys.next()
+                        val o = upObj.getJSONObject(k)
+                        upgrades[k] = BikeUpgrades(
+                            engine = o.optInt("engine", 0),
+                            acceleration = o.optInt("acceleration", 0),
+                            brakes = o.optInt("brakes", 0),
+                            suspension = o.optInt("suspension", 0),
+                            airControl = o.optInt("airControl", 0),
+                        )
+                    }
+                }
+
+                val colors = mutableMapOf<String, Int>()
+                val colObj = root.optJSONObject("bikeCustomColors")
+                if (colObj != null) {
+                    val keys = colObj.keys()
+                    while (keys.hasNext()) {
+                        val k = keys.next()
+                        colors[k] = colObj.getInt(k)
+                    }
+                }
+
+                val records = mutableMapOf<Int, LevelRecord>()
+                val recObj = root.optJSONObject("levelRecords")
+                if (recObj != null) {
+                    val keys = recObj.keys()
+                    while (keys.hasNext()) {
+                        val k = keys.next()
+                        val o = recObj.getJSONObject(k)
+                        val lvl = o.optInt("levelNumber", k.toIntOrNull() ?: 1)
+                        records[lvl] = LevelRecord(
+                            levelNumber = lvl,
+                            completed = o.optBoolean("completed", false),
+                            stars = o.optInt("stars", 0),
+                            bestTimeSec = o.optDouble("bestTimeSec", 0.0).toFloat(),
+                            bestScore = o.optInt("bestScore", 0),
+                        )
+                    }
+                }
+
+                val unlockedAch = mutableSetOf<String>()
+                root.optJSONArray("unlockedAchievements")?.let { arr ->
+                    for (i in 0 until arr.length()) unlockedAch.add(arr.getString(i))
+                }
+                val claimedAch = mutableSetOf<String>()
+                root.optJSONArray("claimedAchievements")?.let { arr ->
+                    for (i in 0 until arr.length()) claimedAch.add(arr.getString(i))
+                }
+
+                val missions = mutableMapOf<String, MissionProgress>()
+                val misObj = root.optJSONObject("missions")
+                if (misObj != null) {
+                    val keys = misObj.keys()
+                    while (keys.hasNext()) {
+                        val k = keys.next()
+                        val o = misObj.getJSONObject(k)
+                        missions[k] = MissionProgress(
+                            id = o.optString("id", k),
+                            progress = o.optInt("progress", 0),
+                            claimed = o.optBoolean("claimed", false),
+                        )
+                    }
+                }
+
+                val sObj = root.optJSONObject("settings")
+                val qualityLvl = sObj?.optInt("graphicsQuality", 2) ?: 2
+                val quality = GraphicsQuality.entries.firstOrNull { it.level == qualityLvl } ?: GraphicsQuality.HIGH
+                val settings = GameSettings(
+                    musicEnabled = sObj?.optBoolean("musicEnabled", true) ?: true,
+                    sfxEnabled = sObj?.optBoolean("sfxEnabled", true) ?: true,
+                    vibrationEnabled = sObj?.optBoolean("vibrationEnabled", true) ?: true,
+                    graphicsQuality = quality,
+                    controlSensitivity = (sObj?.optDouble("controlSensitivity", 1.0) ?: 1.0).toFloat().coerceIn(0.6f, 1.5f),
+                    languageCode = sObj?.optString("languageCode", "en") ?: "en",
+                )
+
+                PlayerProgress(
+                    coins = root.optInt("coins", 150).coerceAtLeast(0),
+                    selectedBikeId = root.optString("selectedBikeId", MotorcycleCatalog.bikes.first().id),
+                    unlockedBikeIds = unlockedBikes,
+                    bikeUpgrades = upgrades,
+                    bikeCustomColors = colors,
+                    highestUnlockedLevel = root.optInt("highestUnlockedLevel", 1).coerceIn(1, 30),
+                    levelRecords = records,
+                    unlockedAchievements = unlockedAch,
+                    claimedAchievements = claimedAch,
+                    totalDistanceMeters = root.optDouble("totalDistanceMeters", 0.0).toFloat(),
+                    totalLevelsCompleted = root.optInt("totalLevelsCompleted", 0),
+                    totalCoinsCollected = root.optInt("totalCoinsCollected", 0),
+                    totalStunts = root.optInt("totalStunts", 0),
+                    totalBackflips = root.optInt("totalBackflips", 0),
+                    totalFrontflips = root.optInt("totalFrontflips", 0),
+                    totalPerfectLandings = root.optInt("totalPerfectLandings", 0),
+                    totalCrashes = root.optInt("totalCrashes", 0),
+                    highestScore = root.optInt("highestScore", 0),
+                    lastDailyRewardEpochDay = root.optLong("lastDailyRewardEpochDay", -1L),
+                    dailyStreak = root.optInt("dailyStreak", 0),
+                    missionEpochDay = root.optLong("missionEpochDay", -1L),
+                    missions = missions,
+                    settings = settings,
+                )
+            } catch (_: Throwable) {
+                PlayerProgress()
+            }
+        }
+    }
+}
