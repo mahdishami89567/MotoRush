@@ -1,6 +1,11 @@
 package com.example.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -58,6 +63,7 @@ import com.example.game.GameEngine
 import com.example.game.GameHudState
 import com.example.game.GameView
 import com.example.game.PlayPhase
+import com.example.game.TutorialStep
 import com.example.levels.LevelManager
 import com.example.ui.components.StarRow
 import com.example.ui.theme.CardBorder
@@ -123,7 +129,11 @@ fun GameScreen(
         }
 
         // Pause Overlay
-        if (hud.phase == PlayPhase.PAUSED) {
+        AnimatedVisibility(
+            visible = hud.phase == PlayPhase.PAUSED,
+            enter = fadeIn(tween(180)) + scaleIn(initialScale = 0.94f, animationSpec = tween(220)),
+            exit = fadeOut(tween(140)),
+        ) {
             PauseOverlay(
                 hud = hud,
                 onResume = { engine.resume() },
@@ -133,7 +143,11 @@ fun GameScreen(
         }
 
         // Game Over Overlay
-        if (hud.phase == PlayPhase.CRASHED && hud.crashReason.isNotEmpty()) {
+        AnimatedVisibility(
+            visible = hud.phase == PlayPhase.CRASHED && hud.crashReason.isNotEmpty(),
+            enter = fadeIn(tween(220)) + scaleIn(initialScale = 0.90f, animationSpec = tween(280)),
+            exit = fadeOut(tween(150)),
+        ) {
             GameOverOverlay(
                 hud = hud,
                 onRetry = onRetry,
@@ -142,7 +156,11 @@ fun GameScreen(
         }
 
         // Victory Overlay
-        if (hud.phase == PlayPhase.VICTORY) {
+        AnimatedVisibility(
+            visible = hud.phase == PlayPhase.VICTORY,
+            enter = fadeIn(tween(240)) + scaleIn(initialScale = 0.88f, animationSpec = tween(320)),
+            exit = fadeOut(tween(150)),
+        ) {
             VictoryOverlay(
                 hud = hud,
                 onNextLevel = { onNextLevel(hud.levelNumber + 1) },
@@ -282,19 +300,32 @@ private fun GameplayHudOverlay(
                 trackColor = MidnightNavy.copy(alpha = 0.55f),
             )
 
-            if (hud.isTutorial && hud.elapsedTimeSec < 7.5f) {
-                Spacer(Modifier.height(8.dp))
-                Box(
+            if (hud.isTutorial && (hud.tutorialStep != TutorialStep.COMPLETED || hud.elapsedTimeSec < 12f)) {
+                Spacer(Modifier.height(10.dp))
+                val accent = when (hud.tutorialStep) {
+                    TutorialStep.ACCELERATE -> TurboOrange
+                    TutorialStep.BRAKE -> CrashCrimson
+                    TutorialStep.AIR_FLIPS -> CyberCyan
+                    TutorialStep.COMPLETED -> VictoryEmerald
+                }
+                Column(
                     modifier = Modifier
                         .align(Alignment.CenterHorizontally)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MidnightNavy.copy(alpha = 0.78f))
-                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MidnightNavy.copy(alpha = 0.86f))
+                        .border(1.5.dp, accent, RoundedCornerShape(16.dp))
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        text = "HOLD RIGHT: GAS • HOLD LEFT: BRAKE • ↺ ↻: AIR FLIPS",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = CyberCyan,
+                        text = hud.tutorialStep.headline,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = accent,
+                    )
+                    Text(
+                        text = hud.tutorialStep.detail,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextPrimary,
                     )
                 }
             }

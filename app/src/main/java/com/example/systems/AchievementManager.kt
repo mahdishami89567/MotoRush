@@ -72,9 +72,17 @@ object AchievementManager {
         AchievementDef(
             id = "garage_collector",
             title = "Garage Collector",
-            description = "Unlock 4 different motorcycles",
-            rewardCoins = 300,
-            targetValue = 4,
+            description = "Unlock 6 different superbikes",
+            rewardCoins = 350,
+            targetValue = 6,
+            progressSelector = { it.unlockedBikeIds.size },
+        ),
+        AchievementDef(
+            id = "full_collection",
+            title = "Dream Garage",
+            description = "Unlock all 12 legendary motorcycles",
+            rewardCoins = 1000,
+            targetValue = 12,
             progressSelector = { it.unlockedBikeIds.size },
         ),
         AchievementDef(

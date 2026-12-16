@@ -41,6 +41,24 @@ class SoundManager(private val context: Context) {
     private var enginePlaying = false
     @Volatile
     private var targetRpmFactor = 0.2f
+    @Volatile
+    private var engineIdleHz = 62f
+    @Volatile
+    private var engineMaxHz = 210f
+    @Volatile
+    private var harmonic2Gain = 0.35f
+    @Volatile
+    private var harmonic3Gain = 0.18f
+    @Volatile
+    private var superchargerWhine = 0f
+
+    fun setEngineProfile(profile: com.example.entities.EngineSoundProfile) {
+        engineIdleHz = profile.idleHz
+        engineMaxHz = profile.maxHz
+        harmonic2Gain = profile.harmonic2Gain
+        harmonic3Gain = profile.harmonic3Gain
+        superchargerWhine = profile.superchargerWhine
+    }
 
     fun startEngineLoop() {
         if (!sfxEnabled) return
@@ -86,6 +104,7 @@ class SoundManager(private val context: Context) {
                 track.play()
                 val buf = ShortArray(bufSamples)
                 var phase = 0.0
+                var whinePhase = 0.0
                 var smoothRpm = 0.2
                 while (engineRunning) {
                     if (!sfxEnabled || !enginePlaying) {
@@ -94,13 +113,20 @@ class SoundManager(private val context: Context) {
                         Thread.sleep(30)
                         continue
                     }
-                    smoothRpm += (targetRpmFactor - smoothRpm) * 0.12
-                    val baseFreq = 58.0 + smoothRpm * 135.0
-                    val amp = 1400.0 + smoothRpm * 1600.0
+                    smoothRpm += (targetRpmFactor - smoothRpm) * 0.14
+                    val baseFreq = engineIdleHz + smoothRpm * (engineMaxHz - engineIdleHz)
+                    val whineFreq = 1200.0 + smoothRpm * 2400.0
+                    val amp = 1350.0 + smoothRpm * 1650.0
                     for (i in buf.indices) {
                         phase += 2.0 * PI * baseFreq / sampleRate
                         if (phase > 2.0 * PI) phase -= 2.0 * PI
-                        val wave = 0.6 * sin(phase) + 0.3 * sin(phase * 2.0) + 0.1 * sin(phase * 3.0)
+                        whinePhase += 2.0 * PI * whineFreq / sampleRate
+                        if (whinePhase > 2.0 * PI) whinePhase -= 2.0 * PI
+
+                        val wave = 0.56 * sin(phase) +
+                            harmonic2Gain * sin(phase * 2.0) +
+                            harmonic3Gain * sin(phase * 3.0) +
+                            (superchargerWhine * smoothRpm) * sin(whinePhase)
                         buf[i] = (wave * amp).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
                     }
                     track.write(buf, 0, buf.size)

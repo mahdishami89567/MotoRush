@@ -8,7 +8,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,9 +30,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AssignmentTurnedIn
 import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Star
@@ -55,7 +56,9 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
@@ -73,6 +76,7 @@ import com.example.systems.MissionManager
 import com.example.systems.RewardManager
 import com.example.ui.components.BikePreviewCanvas
 import com.example.ui.components.CoinBadge
+import com.example.ui.components.arcadePressClickable
 import com.example.ui.theme.CardBorder
 import com.example.ui.theme.CyberCyan
 import com.example.ui.theme.DeepCarbon
@@ -84,7 +88,6 @@ import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.TrophyGold
 import com.example.ui.theme.TurboOrange
-import com.example.ui.theme.TurboOrangeDark
 import com.example.ui.theme.VictoryEmerald
 
 @Composable
@@ -93,28 +96,29 @@ fun MainMenuScreen(
     onPlayClick: (Int) -> Unit,
     onLevelsClick: () -> Unit,
     onGarageClick: () -> Unit,
-    onDailyClick: () -> Unit,
+    onDailyRewardsClick: () -> Unit,
+    onMissionsClick: () -> Unit,
     onProfileClick: () -> Unit,
     onSettingsClick: () -> Unit,
 ) {
+    val haptics = LocalHapticFeedback.current
     val selectedBike = MotorcycleCatalog.byId(progress.selectedBikeId)
-    val bikeColor = progress.bikeCustomColors[selectedBike.id] ?: selectedBike.defaultPrimaryColor
+    val customization = progress.customizationFor(selectedBike.id)
     val completedCount = progress.levelRecords.values.count { it.completed }
     val totalStars = progress.totalStars()
     val maxStars = LevelManager.totalLevels * 3
 
     val canClaimDaily = RewardManager.canClaimToday(progress)
     val todayMissions = MissionManager.activeMissionsForDay(MissionManager.currentEpochDay())
-    val hasClaimableMission = todayMissions.any { def ->
+    val claimableMissionsCount = todayMissions.count { def ->
         val m = progress.missions[def.id]
         m != null && !m.claimed && m.progress >= def.target
     }
-    val hasDailyAlert = canClaimDaily || hasClaimableMission
 
     val infiniteTransition = rememberInfiniteTransition(label = "playPulse")
     val playPulse by infiniteTransition.animateFloat(
         initialValue = 1f,
-        targetValue = 1.035f,
+        targetValue = 1.03f,
         animationSpec = infiniteRepeatable(tween(950), RepeatMode.Reverse),
         label = "pulse",
     )
@@ -124,20 +128,19 @@ fun MainMenuScreen(
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(MidnightNavy, DeepCarbon)))
     ) {
-        // Decorative Hero Backdrop
         Image(
             painter = painterResource(id = R.drawable.img_hero_banner_1797352972284),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(310.dp)
+                .height(330.dp)
                 .alpha(0.24f),
         )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(320.dp)
+                .height(340.dp)
                 .background(
                     Brush.verticalGradient(
                         listOf(Color.Transparent, MidnightNavy.copy(alpha = 0.85f), DeepCarbon)
@@ -155,7 +158,7 @@ fun MainMenuScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(
-                modifier = Modifier.widthIn(max = 620.dp),
+                modifier = Modifier.widthIn(max = 640.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 // Header: Brand Logo + Coins + Settings
@@ -174,16 +177,28 @@ fun MainMenuScreen(
                                 letterSpacing = 1.5.sp,
                             ),
                         )
-                        Text(
-                            text = "2D STUNT RACING",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = CyberCyan,
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(CyberCyan.copy(alpha = 0.16f))
+                                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                            ) {
+                                Text(
+                                    text = "LV.${progress.playerLevel()} ${progress.playerRankTitle().uppercase()}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = CyberCyan,
+                                )
+                            }
+                        }
                     }
                     CoinBadge(coins = progress.coins)
                     Spacer(Modifier.width(8.dp))
                     IconButton(
-                        onClick = onSettingsClick,
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onSettingsClick()
+                        },
                         modifier = Modifier
                             .size(48.dp)
                             .clip(CircleShape)
@@ -199,20 +214,20 @@ fun MainMenuScreen(
                     }
                 }
 
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(14.dp))
 
-                // Selected Motorcycle Showcase Card
+                // Large Animated Idle Motorcycle Showcase
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(24.dp))
                         .background(
                             Brush.linearGradient(
-                                listOf(ElevatedCard, Color(0xFF121D36))
+                                listOf(ElevatedCard, Color(0xFF101B34))
                             )
                         )
-                        .border(1.dp, CardBorder, RoundedCornerShape(24.dp))
-                        .clickable(onClick = onGarageClick)
+                        .border(1.2.dp, CyberCyan.copy(alpha = 0.35f), RoundedCornerShape(24.dp))
+                        .arcadePressClickable(onClick = onGarageClick)
                         .padding(16.dp)
                         .testTag("bike_preview_card"),
                 ) {
@@ -222,9 +237,9 @@ fun MainMenuScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "SELECTED RIDE",
+                                    text = selectedBike.categoryBadge,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = CyberCyan,
                                 )
@@ -233,16 +248,21 @@ fun MainMenuScreen(
                                     style = MaterialTheme.typography.headlineMedium,
                                     color = TextPrimary,
                                 )
+                                Text(
+                                    text = selectedBike.inspiredBy,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = TextSecondary,
+                                )
                             }
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(50))
-                                    .background(TurboOrange.copy(alpha = 0.16f))
-                                    .border(1.dp, TurboOrange.copy(alpha = 0.5f), RoundedCornerShape(50))
-                                    .padding(horizontal = 12.dp, vertical = 5.dp)
+                                    .background(TurboOrange.copy(alpha = 0.18f))
+                                    .border(1.dp, TurboOrange.copy(alpha = 0.55f), RoundedCornerShape(50))
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
                             ) {
                                 Text(
-                                    text = "CUSTOMIZE",
+                                    text = "GARAGE",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = TurboOrange,
                                 )
@@ -251,20 +271,21 @@ fun MainMenuScreen(
 
                         BikePreviewCanvas(
                             spec = selectedBike,
-                            primaryColor = bikeColor,
+                            customization = customization,
+                            animateIdle = true,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(150.dp),
+                                .height(168.dp),
                         )
 
-                        // Quick Level Progression Bar
+                        // Player Progression Indicator
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = "Stage ${progress.highestUnlockedLevel} / ${LevelManager.totalLevels}",
+                                text = "Track Progress: Stage ${progress.highestUnlockedLevel}/${LevelManager.totalLevels}",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = TextSecondary,
                             )
@@ -296,17 +317,20 @@ fun MainMenuScreen(
                     }
                 }
 
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(16.dp))
 
-                // Primary Large PLAY Button
+                // Large Attractive PLAY Button
                 Button(
-                    onClick = { onPlayClick(progress.highestUnlockedLevel) },
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onPlayClick(progress.highestUnlockedLevel)
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(68.dp)
+                        .height(70.dp)
                         .scale(playPulse)
                         .testTag("play_button"),
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(22.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = TurboOrange,
                         contentColor = TextPrimary,
@@ -316,12 +340,12 @@ fun MainMenuScreen(
                     Icon(
                         imageVector = Icons.Rounded.PlayArrow,
                         contentDescription = null,
-                        modifier = Modifier.size(34.dp),
+                        modifier = Modifier.size(36.dp),
                     )
                     Spacer(Modifier.width(10.dp))
                     Column(horizontalAlignment = Alignment.Start) {
                         Text(
-                            text = "PLAY LEVEL ${progress.highestUnlockedLevel}",
+                            text = "RACE LEVEL ${progress.highestUnlockedLevel}",
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold,
                         )
@@ -330,14 +354,14 @@ fun MainMenuScreen(
                                 "${it.title} • ${it.environment.displayName}"
                             },
                             style = MaterialTheme.typography.bodyMedium,
-                            color = TextPrimary.copy(alpha = 0.88f),
+                            color = TextPrimary.copy(alpha = 0.9f),
                         )
                     }
                 }
 
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(14.dp))
 
-                // 2x2 Arcade Menu Grid
+                // Primary Row: Levels + Garage
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -366,26 +390,39 @@ fun MainMenuScreen(
 
                 Spacer(Modifier.height(12.dp))
 
+                // Secondary Row: Daily Rewards + Missions + Profile
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    MenuActionTile(
-                        title = "REWARDS",
-                        subtitle = if (canClaimDaily) "Daily Bonus Ready!" else "Missions & Streak",
+                    MenuCompactTile(
+                        title = "DAILY",
+                        subtitle = if (canClaimDaily) "Ready!" else "Day ${progress.dailyStreak}",
                         icon = Icons.Rounded.CardGiftcard,
                         accent = TrophyGold,
-                        showBadge = hasDailyAlert,
-                        onClick = onDailyClick,
+                        showBadge = canClaimDaily,
+                        onClick = onDailyRewardsClick,
                         modifier = Modifier
                             .weight(1f)
                             .testTag("daily_rewards_button"),
                     )
-                    MenuActionTile(
-                        title = "STATS",
-                        subtitle = "Best: ${progress.highestScore} pts",
-                        icon = Icons.Rounded.EmojiEvents,
+                    MenuCompactTile(
+                        title = "MISSIONS",
+                        subtitle = if (claimableMissionsCount > 0) "$claimableMissionsCount Ready!" else "Daily Goals",
+                        icon = Icons.Rounded.AssignmentTurnedIn,
+                        accent = VictoryEmerald,
+                        showBadge = claimableMissionsCount > 0,
+                        onClick = onMissionsClick,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("missions_button"),
+                    )
+                    MenuCompactTile(
+                        title = "PROFILE",
+                        subtitle = "Lv.${progress.playerLevel()}",
+                        icon = Icons.Rounded.Person,
                         accent = ElectricViolet,
+                        showBadge = progress.unlockedAchievements.size > progress.claimedAchievements.size,
                         onClick = onProfileClick,
                         modifier = Modifier
                             .weight(1f)
@@ -393,7 +430,7 @@ fun MainMenuScreen(
                     )
                 }
 
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(16.dp))
             }
         }
     }
@@ -414,50 +451,107 @@ private fun MenuActionTile(
             .clip(RoundedCornerShape(20.dp))
             .background(ElevatedCard)
             .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
-            .clickable(onClick = onClick)
+            .arcadePressClickable(onClick = onClick)
             .padding(16.dp),
     ) {
-        Column {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top,
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(accent.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center,
             ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = title,
+                    tint = accent,
+                    modifier = Modifier.size(26.dp),
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = TextPrimary,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary,
+                    maxLines = 1,
+                )
+            }
+            if (showBadge) {
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(accent.copy(alpha = 0.16f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = title,
-                        tint = accent,
-                        modifier = Modifier.size(26.dp),
-                    )
-                }
-                if (showBadge) {
-                    Box(
-                        modifier = Modifier
-                            .size(12.dp)
-                            .clip(CircleShape)
-                            .background(VictoryEmerald)
-                    )
-                }
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(VictoryEmerald)
+                )
             }
-            Spacer(Modifier.height(12.dp))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                color = TextPrimary,
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextSecondary,
-                maxLines = 1,
-            )
         }
+    }
+}
+
+@Composable
+private fun MenuCompactTile(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    accent: Color,
+    showBadge: Boolean = false,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(ElevatedCard)
+            .border(1.dp, accent.copy(alpha = 0.32f), RoundedCornerShape(18.dp))
+            .arcadePressClickable(onClick = onClick)
+            .padding(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .align(Alignment.Center)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(accent.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = title,
+                    tint = accent,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            if (showBadge) {
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .align(Alignment.TopEnd)
+                        .clip(CircleShape)
+                        .background(VictoryEmerald)
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = TextPrimary,
+            maxLines = 1,
+        )
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.labelSmall,
+            color = TextSecondary,
+            maxLines = 1,
+        )
     }
 }

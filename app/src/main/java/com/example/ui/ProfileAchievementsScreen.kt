@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.MilitaryTech
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -37,10 +38,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.data.PlayerProgress
+import com.example.entities.MotorcycleCatalog
 import com.example.levels.LevelManager
 import com.example.systems.AchievementManager
 import com.example.ui.components.ArcadeTopBar
@@ -66,6 +67,7 @@ fun ProfileAchievementsScreen(
     onBack: () -> Unit,
 ) {
     val completedLevels = progress.levelRecords.values.count { it.completed }
+    val totalBikes = MotorcycleCatalog.bikes.size
     val bestRecords = progress.levelRecords.values
         .filter { it.completed }
         .sortedByDescending { it.bestScore }
@@ -81,7 +83,7 @@ fun ProfileAchievementsScreen(
     ) {
         Column(modifier = Modifier.widthIn(max = 700.dp)) {
             ArcadeTopBar(
-                title = "PROFILE & ACHIEVEMENTS",
+                title = "PLAYER PROFILE",
                 coins = progress.coins,
                 onBack = onBack,
             )
@@ -91,7 +93,86 @@ fun ProfileAchievementsScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                // Rider Stats Card
+                // Player Rank & XP Progression Banner
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(
+                                Brush.linearGradient(listOf(ElevatedCard, Color(0xFF161D3A)))
+                            )
+                            .border(1.5.dp, CyberCyan.copy(alpha = 0.5f), RoundedCornerShape(22.dp))
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(54.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(CyberCyan.copy(alpha = 0.16f))
+                                    .border(1.dp, CyberCyan, RoundedCornerShape(16.dp)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.MilitaryTech,
+                                    contentDescription = "Rider Rank",
+                                    tint = CyberCyan,
+                                    modifier = Modifier.size(30.dp),
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "LEVEL ${progress.playerLevel()}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = CyberCyan,
+                                )
+                                Text(
+                                    text = progress.playerRankTitle(),
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = TextPrimary,
+                                )
+                                Text(
+                                    text = "${progress.totalXp()} XP total",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = TextSecondary,
+                                )
+                            }
+                            Button(
+                                onClick = onShareProfile,
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = TurboOrange,
+                                    contentColor = TextPrimary,
+                                ),
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("share_profile_button"),
+                            ) {
+                                Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("SHARE", style = MaterialTheme.typography.labelLarge)
+                            }
+                        }
+
+                        LinearProgressIndicator(
+                            progress = { progress.levelProgressFraction().coerceAtLeast(0.04f) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(8.dp)
+                                .clip(RoundedCornerShape(50)),
+                            color = CyberCyan,
+                            trackColor = MidnightNavy,
+                        )
+                    }
+                }
+
+                // Rider Telemetry & Career Totals
                 item {
                     Column(
                         modifier = Modifier
@@ -102,35 +183,23 @@ fun ProfileAchievementsScreen(
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text("RIDER TELEMETRY", style = MaterialTheme.typography.titleLarge, color = CyberCyan)
-                            Button(
-                                onClick = onShareProfile,
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = TurboOrange, contentColor = TextPrimary),
-                                modifier = Modifier.testTag("share_profile_button"),
-                            ) {
-                                Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("CHALLENGE", style = MaterialTheme.typography.labelLarge)
-                            }
-                        }
+                        Text("CAREER STATS", style = MaterialTheme.typography.titleLarge, color = TrophyGold)
 
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            StatTile("High Score", "${progress.highestScore}", TrophyGold, Modifier.weight(1f))
-                            StatTile("Total Stars", "${progress.totalStars()}/90", CyberCyan, Modifier.weight(1f))
+                            StatTile("Total Score", "${progress.totalScoreAccumulated}", CyberCyan, Modifier.weight(1f))
+                            StatTile("Best Run Score", "${progress.highestScore}", TrophyGold, Modifier.weight(1f))
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            StatTile("Distance", "${progress.totalDistanceMeters.toInt()}m", VictoryEmerald, Modifier.weight(1f))
-                            StatTile("Levels Done", "$completedLevels / 30", TurboOrange, Modifier.weight(1f))
+                            StatTile("Completed Levels", "$completedLevels / ${LevelManager.totalLevels}", TurboOrange, Modifier.weight(1f))
+                            StatTile("Coin Balance", "${progress.coins}", TrophyGold, Modifier.weight(1f))
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            StatTile("Stunts", "${progress.totalStunts} (${progress.totalBackflips}B/${progress.totalFrontflips}F)", ElectricViolet, Modifier.weight(1f))
-                            StatTile("Crashes", "${progress.totalCrashes}", Color(0xFFEF4444), Modifier.weight(1f))
+                            StatTile("Unlocked Bikes", "${progress.unlockedBikeIds.size} / $totalBikes", VictoryEmerald, Modifier.weight(1f))
+                            StatTile("Total Stunts", "${progress.totalStunts} (${progress.totalBackflips}B/${progress.totalFrontflips}F)", ElectricViolet, Modifier.weight(1f))
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            StatTile("Total Stars", "${progress.totalStars()} / ${LevelManager.totalLevels * 3}", TrophyGold, Modifier.weight(1f))
+                            StatTile("Distance", "${progress.totalDistanceMeters.toInt()}m", CyberCyan, Modifier.weight(1f))
                         }
                     }
                 }

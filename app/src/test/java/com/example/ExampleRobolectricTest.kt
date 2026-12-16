@@ -40,7 +40,8 @@ class ExampleRobolectricTest {
                     onPlayClick = {},
                     onLevelsClick = {},
                     onGarageClick = {},
-                    onDailyClick = {},
+                    onDailyRewardsClick = {},
+                    onMissionsClick = {},
                     onProfileClick = {},
                     onSettingsClick = {},
                 )
@@ -51,10 +52,12 @@ class ExampleRobolectricTest {
         composeRule.onNodeWithTag("levels_button").assertIsDisplayed()
         composeRule.onNodeWithTag("garage_button").assertIsDisplayed()
         composeRule.onNodeWithTag("daily_rewards_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("missions_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("profile_button").assertIsDisplayed()
     }
 
     @Test
-    fun `level selection displays level 1 and garage displays action button`() {
+    fun `level selection displays level 1`() {
         composeRule.setContent {
             MotoRushTheme {
                 LevelSelectionScreen(
@@ -74,9 +77,15 @@ class ExampleRobolectricTest {
             MotoRushTheme {
                 GarageScreen(
                     progress = PlayerProgress(coins = 999),
-                    onSelectOrBuyBike = {},
-                    onUpgradeBike = { _, _ -> },
-                    onCustomizeColor = { _, _ -> },
+                    onSelectOrBuyBike = { _, _ -> },
+                    onUpgradeBike = { _, _, _ -> },
+                    onSelectBodyColor = { _, _ -> },
+                    onSelectSkin = { _, _ -> },
+                    onSelectRimColor = { _, _ -> },
+                    onSelectOutfit = { _, _ -> },
+                    onSelectHelmet = { _, _ -> },
+                    onSelectTireTrail = { _, _ -> },
+                    onSelectSpeedEffect = { _, _ -> },
                     onBack = {},
                 )
             }

@@ -7,14 +7,20 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
+import com.example.entities.BikeCustomization
 import com.example.entities.BikeStyle
+import com.example.entities.BodySkinStyle
 import com.example.entities.Coin
+import com.example.entities.CustomizationCatalog
 import com.example.entities.Motorcycle
+import com.example.entities.MotorcycleSpec
 import com.example.entities.Obstacle
 import com.example.entities.ObstacleType
 import com.example.entities.ParticleKind
 import com.example.entities.ParticlePool
 import com.example.entities.PopupPool
+import com.example.entities.SpeedEffectStyle
+import com.example.entities.WheelSpokeStyle
 import com.example.levels.LevelDefinition
 import com.example.levels.LevelEnvironment
 import kotlin.math.PI
@@ -58,7 +64,7 @@ class GameRenderer {
         particles: ParticlePool,
         popups: PopupPool,
         elapsedTimeSec: Float,
-        graphicsQuality: Int, // 0=Low, 1=Medium, 2=High
+        graphicsQuality: Int,
     ) {
         if (width <= 0 || height <= 0) return
         val env = level.environment
@@ -70,8 +76,40 @@ class GameRenderer {
         drawObstacles(canvas, height, obstacles, camera, elapsedTimeSec)
         drawCoins(canvas, width, height, coins, camera, elapsedTimeSec, graphicsQuality)
         drawParticles(canvas, height, particles, camera)
+        drawSpeedWindLines(canvas, width, height, bike, elapsedTimeSec, graphicsQuality)
         drawWorldMotorcycle(canvas, width, height, bike, camera)
         drawPopups(canvas, height, popups, camera)
+    }
+
+    private fun drawSpeedWindLines(
+        canvas: Canvas,
+        width: Int,
+        height: Int,
+        bike: Motorcycle,
+        timeSec: Float,
+        quality: Int,
+    ) {
+        if (quality == 0 || bike.isCrashed || bike.vx < 16f) return
+        val speedEffect = CustomizationCatalog.speedEffectById(bike.customization.speedEffectId)
+        val alpha = (((bike.vx - 16f) / 14f).coerceIn(0f, 1f) * 145f).toInt()
+        strokePaint.color = Color.argb(
+            alpha,
+            Color.red(speedEffect.colorHex),
+            Color.green(speedEffect.colorHex),
+            Color.blue(speedEffect.colorHex),
+        )
+        strokePaint.strokeWidth = if (speedEffect == SpeedEffectStyle.LIGHTNING_ARC) 3.5f else 2.5f
+        for (i in 0 until 8) {
+            val sx = ((width + 200f) - ((timeSec * 980f + i * 247f) % (width + 240f)))
+            val sy = height * (0.15f + (i * 0.09f))
+            val len = 65f + (i % 3) * 35f
+            if (speedEffect == SpeedEffectStyle.LIGHTNING_ARC) {
+                canvas.drawLine(sx, sy, sx + len * 0.5f, sy - 6f, strokePaint)
+                canvas.drawLine(sx + len * 0.5f, sy - 6f, sx + len, sy + 4f, strokePaint)
+            } else {
+                canvas.drawLine(sx, sy, sx + len, sy, strokePaint)
+            }
+        }
     }
 
     private fun drawSkyAndAtmosphere(
@@ -93,7 +131,6 @@ class GameRenderer {
         }
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), skyPaint)
 
-        // Sun or Neon Moon
         val sunX = width * 0.78f - (camera.worldX * 0.35f) % (width * 0.25f)
         val sunY = height * 0.24f
         val sunR = minOf(width, height) * 0.085f
@@ -104,7 +141,6 @@ class GameRenderer {
         fillPaint.color = env.sunColor
         canvas.drawCircle(sunX, sunY, sunR, fillPaint)
 
-        // Stars / Snowflakes / Clouds
         if (env.hasStars && quality >= 1) {
             fillPaint.color = Color.argb(180, 224, 242, 254)
             for (i in 0 until 24) {
@@ -143,7 +179,6 @@ class GameRenderer {
         camera: GameCamera,
         quality: Int,
     ) {
-        // Far layer (0.14x)
         fillPaint.color = env.farMountainColor
         parallaxPath.reset()
         val farStep = 140f
@@ -155,7 +190,6 @@ class GameRenderer {
             val idx = startIdx + i
             val sx = idx * farStep - farOffset
             val h = if (env.hasNeonGrid) {
-                // Skyline buildings
                 height * (0.48f + ((idx * 37) and 7) * 0.032f)
             } else {
                 height * (0.50f + sin(idx * 0.85f) * 0.10f + cos(idx * 0.35f) * 0.06f)
@@ -172,7 +206,6 @@ class GameRenderer {
         parallaxPath.close()
         canvas.drawPath(parallaxPath, fillPaint)
 
-        // Mid layer (0.30x)
         if (quality >= 1) {
             fillPaint.color = env.midHillColor
             parallaxPath.reset()
@@ -249,19 +282,16 @@ class GameRenderer {
         canvas.drawPath(terrainPath, fillPaint)
         fillPaint.shader = null
 
-        // Top crust stroke
         strokePaint.color = env.terrainTopColor
         strokePaint.strokeWidth = (camera.pixelsPerMeter * 0.24f).coerceIn(5f, 12f)
         canvas.drawPath(terrainTopPath, strokePaint)
 
-        // Neon glow line or grass highlight
         if (quality >= 1) {
             strokePaint.color = Color.argb(90, Color.red(env.accentGlowColor), Color.green(env.accentGlowColor), Color.blue(env.accentGlowColor))
             strokePaint.strokeWidth = (camera.pixelsPerMeter * 0.45f).coerceIn(8f, 18f)
             canvas.drawPath(terrainTopPath, strokePaint)
         }
 
-        // High split-path platforms
         for (p in level.highPlatforms) {
             if (p.endX < leftWorldX || p.startX > rightWorldX) continue
             val x0 = camera.toScreenX(p.startX, width)
@@ -270,13 +300,12 @@ class GameRenderer {
             val y1 = camera.toScreenY(p.endY, height)
             val deckThick = (camera.pixelsPerMeter * 0.34f).coerceIn(7f, 14f)
 
-            // Support pillars
             strokePaint.color = Color.argb(135, 30, 41, 59)
             strokePaint.strokeWidth = 6f
             canvas.drawLine(x0 + 24f, y0, x0 + 24f, y0 + camera.pixelsPerMeter * 4.5f, strokePaint)
             canvas.drawLine(x1 - 24f, y1, x1 - 24f, y1 + camera.pixelsPerMeter * 4.5f, strokePaint)
 
-            strokePaint.color = Color.parseColor("#334155")
+            strokePaint.color = 0xFF334155.toInt()
             strokePaint.strokeWidth = deckThick
             canvas.drawLine(x0, y0 + deckThick * 0.35f, x1, y1 + deckThick * 0.35f, strokePaint)
 
@@ -305,12 +334,11 @@ class GameRenderer {
             when (obs.type) {
                 ObstacleType.MOVING_PLATFORM -> {
                     rectF.set(sx - hw, sy - hh, sx + hw, sy + hh)
-                    fillPaint.color = Color.parseColor("#1E293B")
+                    fillPaint.color = 0xFF1E293B.toInt()
                     canvas.drawRoundRect(rectF, 8f, 8f, fillPaint)
-                    strokePaint.color = Color.parseColor("#00E5FF")
+                    strokePaint.color = 0xFF00E5FF.toInt()
                     strokePaint.strokeWidth = 4f
                     canvas.drawRoundRect(rectF, 8f, 8f, strokePaint)
-                    // Hover thrusters
                     val pulse = 0.7f + 0.3f * sin(timeSec * 12f)
                     fillPaint.color = Color.argb((170 * pulse).toInt(), 0, 229, 255)
                     canvas.drawCircle(sx - hw * 0.55f, sy + hh + 5f, 6f, fillPaint)
@@ -318,12 +346,11 @@ class GameRenderer {
                 }
                 ObstacleType.SPINNING_SAW -> {
                     val radius = obs.width * 0.45f * ppm
-                    // Danger aura
                     fillPaint.color = Color.argb(60, 239, 68, 68)
                     canvas.drawCircle(sx, sy, radius * 1.25f, fillPaint)
                     canvas.save()
                     canvas.rotate(Math.toDegrees(obs.rotationRad.toDouble()).toFloat(), sx, sy)
-                    fillPaint.color = Color.parseColor("#CBD5E1")
+                    fillPaint.color = 0xFFCBD5E1.toInt()
                     val teeth = 10
                     for (t in 0 until teeth) {
                         val a = t * (2f * PI.toFloat() / teeth)
@@ -331,18 +358,17 @@ class GameRenderer {
                         val ty = sy + sin(a) * radius * 1.05f
                         canvas.drawCircle(tx, ty, radius * 0.20f, fillPaint)
                     }
-                    fillPaint.color = Color.parseColor("#475569")
+                    fillPaint.color = 0xFF475569.toInt()
                     canvas.drawCircle(sx, sy, radius * 0.84f, fillPaint)
-                    fillPaint.color = Color.parseColor("#EF4444")
+                    fillPaint.color = 0xFFEF4444.toInt()
                     canvas.drawCircle(sx, sy, radius * 0.34f, fillPaint)
                     canvas.restore()
                 }
                 ObstacleType.BOOST_PAD -> {
                     rectF.set(sx - hw, sy - hh, sx + hw, sy + hh)
-                    fillPaint.color = Color.parseColor("#00E5FF")
+                    fillPaint.color = 0xFF00E5FF.toInt()
                     canvas.drawRoundRect(rectF, 6f, 6f, fillPaint)
-                    // Chevrons
-                    strokePaint.color = Color.parseColor("#091430")
+                    strokePaint.color = 0xFF091430.toInt()
                     strokePaint.strokeWidth = 4f
                     val shift = (timeSec * 36f) % 24f
                     for (k in -1..1) {
@@ -353,9 +379,9 @@ class GameRenderer {
                 }
                 ObstacleType.BOUNCE_RAMP -> {
                     rectF.set(sx - hw, sy - hh, sx + hw, sy + hh)
-                    fillPaint.color = Color.parseColor("#FF6B1A")
+                    fillPaint.color = 0xFFFF6B1A.toInt()
                     canvas.drawRoundRect(rectF, 8f, 8f, fillPaint)
-                    strokePaint.color = Color.parseColor("#FFD13B")
+                    strokePaint.color = 0xFFFFD13B.toInt()
                     strokePaint.strokeWidth = 3.5f
                     canvas.drawRoundRect(rectF, 8f, 8f, strokePaint)
                 }
@@ -387,14 +413,14 @@ class GameRenderer {
                 canvas.drawCircle(sx, sy, r * 1.45f, fillPaint)
             }
             rectF.set(sx - r * spinScale, sy - r, sx + r * spinScale, sy + r)
-            fillPaint.color = Color.parseColor("#FFD13B")
+            fillPaint.color = 0xFFFFD13B.toInt()
             canvas.drawOval(rectF, fillPaint)
-            strokePaint.color = Color.parseColor("#D97706")
+            strokePaint.color = 0xFFD97706.toInt()
             strokePaint.strokeWidth = 2.5f
             canvas.drawOval(rectF, strokePaint)
 
             if (spinScale > 0.55f) {
-                fillPaint.color = Color.parseColor("#FEF08A")
+                fillPaint.color = 0xFFFEF08A.toInt()
                 canvas.drawRect(sx - r * 0.14f, sy - r * 0.42f, sx + r * 0.14f, sy + r * 0.42f, fillPaint)
             }
         }
@@ -412,7 +438,6 @@ class GameRenderer {
         val sx = camera.toScreenX(finishX, width)
         if (sx < -160f || sx > width + 160f) return
 
-        // Find ground Y near finish
         val xs = level.terrainX
         val ys = level.terrainY
         var groundY = 0f
@@ -425,12 +450,10 @@ class GameRenderer {
         val baseSy = camera.toScreenY(groundY, height)
         val archH = camera.pixelsPerMeter * 4.2f
 
-        // Finish pole
-        strokePaint.color = Color.parseColor("#F8FAFC")
+        strokePaint.color = 0xFFF8FAFC.toInt()
         strokePaint.strokeWidth = 8f
         canvas.drawLine(sx, baseSy, sx, baseSy - archH, strokePaint)
 
-        // Checkered flag waving
         val flagW = camera.pixelsPerMeter * 2.2f
         val flagH = camera.pixelsPerMeter * 1.15f
         val cols = 4
@@ -440,7 +463,7 @@ class GameRenderer {
         for (r in 0 until rows) {
             for (c in 0 until cols) {
                 val wave = sin(timeSec * 6f + c * 0.9f) * 3f
-                fillPaint.color = if ((r + c) % 2 == 0) Color.WHITE else Color.parseColor("#0F172A")
+                fillPaint.color = if ((r + c) % 2 == 0) Color.WHITE else 0xFF0F172A.toInt()
                 canvas.drawRect(
                     sx + c * cw,
                     baseSy - archH + r * ch + wave,
@@ -451,7 +474,6 @@ class GameRenderer {
             }
         }
 
-        // Glow beacon
         fillPaint.color = Color.argb(65, 34, 197, 94)
         canvas.drawRect(sx - 12f, baseSy - archH, sx + 12f, baseSy, fillPaint)
     }
@@ -510,8 +532,27 @@ class GameRenderer {
         val chassisSx = camera.toScreenX(bike.x, width)
         val chassisSy = camera.toScreenY(bike.y, height)
 
-        drawWheel(canvas, rearSx, rearSy, bike.rearWheel.radius * ppm, bike.rearWheel.spinAngleRad, bike.primaryColor, bike.accentColor)
-        drawWheel(canvas, frontSx, frontSy, bike.frontWheel.radius * ppm, bike.frontWheel.spinAngleRad, bike.primaryColor, bike.accentColor)
+        val rimColor = CustomizationCatalog.rimById(bike.customization.rimColorId).colorInt
+        drawStyledWheel(
+            canvas = canvas,
+            cx = rearSx,
+            cy = rearSy,
+            radiusPx = bike.rearWheel.radius * ppm,
+            spinRad = bike.rearWheel.spinAngleRad,
+            rimColor = rimColor,
+            accentColor = bike.accentColor,
+            spokeStyle = bike.spec.spokeStyle,
+        )
+        drawStyledWheel(
+            canvas = canvas,
+            cx = frontSx,
+            cy = frontSy,
+            radiusPx = bike.frontWheel.radius * ppm,
+            spinRad = bike.frontWheel.spinAngleRad,
+            rimColor = rimColor,
+            accentColor = bike.accentColor,
+            spokeStyle = bike.spec.spokeStyle,
+        )
 
         canvas.save()
         canvas.translate(chassisSx, chassisSy)
@@ -519,20 +560,18 @@ class GameRenderer {
         drawMotorcycleBodyAndRider(
             canvas = canvas,
             ppm = ppm,
-            style = bike.spec.style,
-            primaryColor = bike.primaryColor,
-            accentColor = bike.accentColor,
+            spec = bike.spec,
+            customization = bike.customization,
             riderLean = bike.riderLean,
             throttle = bike.throttleAmount,
             isCrashed = bike.isCrashed,
-            wheelBaseM = bike.spec.wheelBaseM,
             rearSusp = bike.rearWheel.suspensionCompression,
             frontSusp = bike.frontWheel.suspensionCompression,
         )
         canvas.restore()
     }
 
-    private fun drawWheel(
+    fun drawStyledWheel(
         canvas: Canvas,
         cx: Float,
         cy: Float,
@@ -540,33 +579,72 @@ class GameRenderer {
         spinRad: Float,
         rimColor: Int,
         accentColor: Int,
+        spokeStyle: WheelSpokeStyle,
     ) {
-        // Tire
-        fillPaint.color = Color.parseColor("#0F172A")
+        // Tire sidewall & tread
+        fillPaint.color = 0xFF090D16.toInt()
         canvas.drawCircle(cx, cy, radiusPx, fillPaint)
-        strokePaint.color = Color.parseColor("#334155")
-        strokePaint.strokeWidth = radiusPx * 0.22f
-        canvas.drawCircle(cx, cy, radiusPx * 0.86f, strokePaint)
+        strokePaint.color = 0xFF1E293B.toInt()
+        strokePaint.strokeWidth = radiusPx * 0.24f
+        canvas.drawCircle(cx, cy, radiusPx * 0.85f, strokePaint)
 
-        // Rim ring
+        // Brake rotor disc
+        strokePaint.color = 0xFF64748B.toInt()
+        strokePaint.strokeWidth = radiusPx * 0.11f
+        canvas.drawCircle(cx, cy, radiusPx * 0.40f, strokePaint)
+
+        // Rim outer ring
         strokePaint.color = rimColor
         strokePaint.strokeWidth = radiusPx * 0.14f
-        canvas.drawCircle(cx, cy, radiusPx * 0.56f, strokePaint)
+        canvas.drawCircle(cx, cy, radiusPx * 0.62f, strokePaint)
 
-        // Rotating spokes
-        strokePaint.color = Color.parseColor("#CBD5E1")
-        strokePaint.strokeWidth = (radiusPx * 0.08f).coerceAtLeast(1.8f)
-        for (i in 0 until 5) {
-            val a = spinRad + i * (2f * PI.toFloat() / 5f)
-            canvas.drawLine(
-                cx,
-                cy,
-                cx + cos(a) * radiusPx * 0.54f,
-                cy + sin(a) * radiusPx * 0.54f,
-                strokePaint,
-            )
+        // Distinct spoke geometry per bike model
+        strokePaint.color = rimColor
+        strokePaint.strokeWidth = (radiusPx * 0.085f).coerceAtLeast(1.8f)
+        val rOuter = radiusPx * 0.60f
+        when (spokeStyle) {
+            WheelSpokeStyle.FIVE_SPOKE -> {
+                for (i in 0 until 5) {
+                    val a = spinRad + i * (2f * PI.toFloat() / 5f)
+                    canvas.drawLine(cx, cy, cx + cos(a) * rOuter, cy + sin(a) * rOuter, strokePaint)
+                }
+            }
+            WheelSpokeStyle.Y_SPOKE -> {
+                for (i in 0 until 5) {
+                    val a = spinRad + i * (2f * PI.toFloat() / 5f)
+                    val mx = cx + cos(a) * rOuter * 0.45f
+                    val my = cy + sin(a) * rOuter * 0.45f
+                    canvas.drawLine(cx, cy, mx, my, strokePaint)
+                    canvas.drawLine(mx, my, cx + cos(a + 0.18f) * rOuter, cy + sin(a + 0.18f) * rOuter, strokePaint)
+                    canvas.drawLine(mx, my, cx + cos(a - 0.18f) * rOuter, cy + sin(a - 0.18f) * rOuter, strokePaint)
+                }
+            }
+            WheelSpokeStyle.TURBINE_BLADE -> {
+                for (i in 0 until 6) {
+                    val a = spinRad + i * (2f * PI.toFloat() / 6f)
+                    val mx = cx + cos(a + 0.35f) * rOuter * 0.55f
+                    val my = cy + sin(a + 0.35f) * rOuter * 0.55f
+                    canvas.drawLine(cx, cy, mx, my, strokePaint)
+                    canvas.drawLine(mx, my, cx + cos(a) * rOuter, cy + sin(a) * rOuter, strokePaint)
+                }
+            }
+            WheelSpokeStyle.MULTI_SPOKE -> {
+                for (i in 0 until 8) {
+                    val a = spinRad + i * (2f * PI.toFloat() / 8f)
+                    canvas.drawLine(cx, cy, cx + cos(a) * rOuter, cy + sin(a) * rOuter, strokePaint)
+                }
+            }
+            WheelSpokeStyle.CARBON_SPLIT -> {
+                strokePaint.strokeWidth = (radiusPx * 0.11f).coerceAtLeast(2.2f)
+                for (i in 0 until 3) {
+                    val a = spinRad + i * (2f * PI.toFloat() / 3f)
+                    canvas.drawLine(cx, cy, cx + cos(a + 0.12f) * rOuter, cy + sin(a + 0.12f) * rOuter, strokePaint)
+                    canvas.drawLine(cx, cy, cx + cos(a - 0.12f) * rOuter, cy + sin(a - 0.12f) * rOuter, strokePaint)
+                }
+            }
         }
-        // Hub
+
+        // Hub & brake caliper
         fillPaint.color = accentColor
         canvas.drawCircle(cx, cy, radiusPx * 0.18f, fillPaint)
     }
@@ -574,131 +652,199 @@ class GameRenderer {
     fun drawMotorcycleBodyAndRider(
         canvas: Canvas,
         ppm: Float,
-        style: BikeStyle,
-        primaryColor: Int,
-        accentColor: Int,
+        spec: MotorcycleSpec,
+        customization: BikeCustomization,
         riderLean: Float,
         throttle: Float,
         isCrashed: Boolean,
-        wheelBaseM: Float,
         rearSusp: Float = 0f,
         frontSusp: Float = 0f,
+        showRider: Boolean = true,
     ) {
-        val halfBase = wheelBaseM * 0.5f * ppm
+        val halfBase = spec.wheelBaseM * 0.5f * ppm
+        val bodyColor = customization.bodyColor ?: spec.defaultPrimaryColor
+        val skin = CustomizationCatalog.skinById(customization.skinId)
+        val outfit = CustomizationCatalog.outfitById(customization.outfitId)
+        val helmet = CustomizationCatalog.helmetById(customization.helmetId)
+        val speedFx = CustomizationCatalog.speedEffectById(customization.speedEffectId)
 
-        // Suspension swingarms & forks
-        strokePaint.color = Color.parseColor("#94A3B8")
-        strokePaint.strokeWidth = (ppm * 0.12f).coerceAtLeast(3f)
-        canvas.drawLine(-halfBase, -rearSusp * ppm, -0.15f * ppm, -0.35f * ppm, strokePaint)
-        canvas.drawLine(halfBase, -frontSusp * ppm, 0.34f * ppm, -0.78f * ppm, strokePaint)
+        // Swingarm & inverted anodized front forks
+        strokePaint.color = 0xFF64748B.toInt()
+        strokePaint.strokeWidth = (ppm * 0.13f).coerceAtLeast(3.2f)
+        canvas.drawLine(-halfBase, -rearSusp * ppm, -0.14f * ppm, -0.32f * ppm, strokePaint)
 
-        // Exhaust flame when throttling
-        if (throttle > 0.35f && !isCrashed) {
-            val flameLen = (0.35f + throttle * 0.45f) * ppm
-            fillPaint.color = Color.parseColor("#FF6B1A")
+        strokePaint.color = spec.forkColor
+        strokePaint.strokeWidth = (ppm * 0.11f).coerceAtLeast(3.0f)
+        canvas.drawLine(halfBase, -frontSusp * ppm, 0.36f * ppm, -0.78f * ppm, strokePaint)
+
+        // Exhaust flame matching SpeedEffectStyle
+        if (throttle > 0.30f && !isCrashed) {
+            val flameLen = (0.34f + throttle * 0.54f) * ppm
+            fillPaint.color = speedFx.colorHex
             bikePath.reset()
-            bikePath.moveTo(-0.78f * ppm, -0.25f * ppm)
-            bikePath.lineTo(-0.78f * ppm - flameLen, -0.18f * ppm)
-            bikePath.lineTo(-0.78f * ppm, -0.10f * ppm)
+            bikePath.moveTo(-0.80f * ppm, -0.26f * ppm)
+            bikePath.lineTo(-0.80f * ppm - flameLen, -0.19f * ppm)
+            bikePath.lineTo(-0.80f * ppm, -0.11f * ppm)
             bikePath.close()
             canvas.drawPath(bikePath, fillPaint)
         }
 
-        // Exhaust pipe
-        strokePaint.color = Color.parseColor("#64748B")
+        // Titanium Exhaust pipe(s)
+        strokePaint.color = 0xFF94A3B8.toInt()
         strokePaint.strokeWidth = (ppm * 0.11f).coerceAtLeast(3f)
-        canvas.drawLine(-0.15f * ppm, -0.16f * ppm, -0.78f * ppm, -0.24f * ppm, strokePaint)
+        canvas.drawLine(-0.10f * ppm, -0.16f * ppm, -0.80f * ppm, -0.26f * ppm, strokePaint)
+        if (spec.hasTwinExhaust) {
+            canvas.drawLine(-0.14f * ppm, -0.24f * ppm, -0.76f * ppm, -0.36f * ppm, strokePaint)
+        }
 
-        // Engine block
-        fillPaint.color = Color.parseColor("#334155")
-        rectF.set(-0.24f * ppm, -0.38f * ppm, 0.24f * ppm, -0.04f * ppm)
+        // Engine block & radiator shroud
+        fillPaint.color = 0xFF1E293B.toInt()
+        rectF.set(-0.26f * ppm, -0.40f * ppm, 0.28f * ppm, -0.05f * ppm)
         canvas.drawRoundRect(rectF, 4f, 4f, fillPaint)
 
-        // Frame & fairing tailored per BikeStyle
-        fillPaint.color = primaryColor
+        // Optional exposed Trellis Frame (Super Duke, Streetfighter, Ninja H2)
+        if (spec.hasTrellisFrame) {
+            strokePaint.color = if (spec.style == BikeStyle.SUPERCHARGED_H2) 0xFF22C55E.toInt() else bodyColor
+            strokePaint.strokeWidth = (ppm * 0.06f).coerceAtLeast(2f)
+            canvas.drawLine(-0.34f * ppm, -0.46f * ppm, 0.24f * ppm, -0.60f * ppm, strokePaint)
+            canvas.drawLine(-0.14f * ppm, -0.28f * ppm, 0.24f * ppm, -0.60f * ppm, strokePaint)
+            canvas.drawLine(-0.34f * ppm, -0.46f * ppm, -0.04f * ppm, -0.26f * ppm, strokePaint)
+        }
+
+        // Fairing silhouette by BikeStyle
+        fillPaint.color = if (skin == BodySkinStyle.CARBON_WEAVE) 0xFF111827.toInt() else bodyColor
         bikePath.reset()
-        when (style) {
-            BikeStyle.CHOPPER_STUNT -> {
-                bikePath.moveTo(-0.70f * ppm, -0.38f * ppm)
-                bikePath.lineTo(-0.10f * ppm, -0.44f * ppm)
-                bikePath.lineTo(0.42f * ppm, -0.78f * ppm)
-                bikePath.lineTo(0.68f * ppm, -0.68f * ppm)
-                bikePath.lineTo(0.18f * ppm, -0.28f * ppm)
-                bikePath.lineTo(-0.55f * ppm, -0.22f * ppm)
+        when (spec.style) {
+            BikeStyle.HYPER_NAKED, BikeStyle.TRELLIS_BEAST -> {
+                // Aggressive muscular streetfighter tank + minimal tail
+                bikePath.moveTo(-0.74f * ppm, -0.58f * ppm)
+                bikePath.lineTo(-0.22f * ppm, -0.52f * ppm)
+                bikePath.lineTo(0.08f * ppm, -0.72f * ppm)
+                bikePath.lineTo(0.46f * ppm, -0.68f * ppm)
+                bikePath.lineTo(0.62f * ppm, -0.48f * ppm)
+                bikePath.lineTo(0.28f * ppm, -0.34f * ppm)
+                bikePath.lineTo(-0.46f * ppm, -0.36f * ppm)
             }
-            BikeStyle.CYBER_RACER, BikeStyle.APEX_PRO -> {
-                bikePath.moveTo(-0.78f * ppm, -0.52f * ppm)
-                bikePath.lineTo(-0.18f * ppm, -0.56f * ppm)
-                bikePath.lineTo(0.55f * ppm, -0.74f * ppm)
-                bikePath.lineTo(0.84f * ppm, -0.46f * ppm)
-                bikePath.lineTo(0.28f * ppm, -0.24f * ppm)
-                bikePath.lineTo(-0.52f * ppm, -0.30f * ppm)
+            BikeStyle.HYPERSPORT_HAYABUSA -> {
+                // Sleek long aerodynamic falcon nose & tail hump
+                bikePath.moveTo(-0.84f * ppm, -0.50f * ppm)
+                bikePath.lineTo(-0.15f * ppm, -0.58f * ppm)
+                bikePath.lineTo(0.22f * ppm, -0.74f * ppm)
+                bikePath.lineTo(0.92f * ppm, -0.42f * ppm)
+                bikePath.lineTo(0.44f * ppm, -0.20f * ppm)
+                bikePath.lineTo(-0.56f * ppm, -0.26f * ppm)
             }
-            BikeStyle.MONSTER_CROSS -> {
-                bikePath.moveTo(-0.80f * ppm, -0.54f * ppm)
-                bikePath.lineTo(-0.12f * ppm, -0.66f * ppm)
-                bikePath.lineTo(0.50f * ppm, -0.82f * ppm)
-                bikePath.lineTo(0.82f * ppm, -0.54f * ppm)
-                bikePath.lineTo(0.22f * ppm, -0.26f * ppm)
-                bikePath.lineTo(-0.58f * ppm, -0.28f * ppm)
+            BikeStyle.SUPERCHARGED_H2, BikeStyle.M_CARBON_GP -> {
+                // Sharp sculpted carbon-race aero fairing
+                bikePath.moveTo(-0.80f * ppm, -0.56f * ppm)
+                bikePath.lineTo(-0.18f * ppm, -0.54f * ppm)
+                bikePath.lineTo(0.18f * ppm, -0.75f * ppm)
+                bikePath.lineTo(0.86f * ppm, -0.48f * ppm)
+                bikePath.lineTo(0.42f * ppm, -0.20f * ppm)
+                bikePath.lineTo(-0.52f * ppm, -0.28f * ppm)
             }
             else -> {
-                // Dirt / Trial / Sport MX / Enduro
-                bikePath.moveTo(-0.76f * ppm, -0.48f * ppm)
-                bikePath.lineTo(-0.15f * ppm, -0.54f * ppm)
-                bikePath.lineTo(0.45f * ppm, -0.76f * ppm)
-                bikePath.lineTo(0.78f * ppm, -0.54f * ppm)
-                bikePath.lineTo(0.26f * ppm, -0.28f * ppm)
+                // Superbike Aero / Italian V4 / WSBK Race
+                bikePath.moveTo(-0.78f * ppm, -0.54f * ppm)
+                bikePath.lineTo(-0.16f * ppm, -0.54f * ppm)
+                bikePath.lineTo(0.22f * ppm, -0.74f * ppm)
+                bikePath.lineTo(0.84f * ppm, -0.46f * ppm)
+                bikePath.lineTo(0.38f * ppm, -0.20f * ppm)
                 bikePath.lineTo(-0.50f * ppm, -0.28f * ppm)
             }
         }
         bikePath.close()
         canvas.drawPath(bikePath, fillPaint)
 
-        // Accent racing stripe & front fender
-        strokePaint.color = accentColor
-        strokePaint.strokeWidth = (ppm * 0.08f).coerceAtLeast(2.2f)
-        canvas.drawLine(-0.42f * ppm, -0.44f * ppm, 0.36f * ppm, -0.66f * ppm, strokePaint)
+        // Skin overlays (Stripes, Carbon weave lines, Cyber camo, Gold Apex)
+        when (skin) {
+            BodySkinStyle.FACTORY -> {
+                strokePaint.color = spec.defaultAccentColor
+                strokePaint.strokeWidth = (ppm * 0.065f).coerceAtLeast(2f)
+                canvas.drawLine(-0.44f * ppm, -0.44f * ppm, 0.48f * ppm, -0.56f * ppm, strokePaint)
+            }
+            BodySkinStyle.RACING_STRIPES -> {
+                strokePaint.color = 0xFFF8FAFC.toInt()
+                strokePaint.strokeWidth = (ppm * 0.075f).coerceAtLeast(2.2f)
+                canvas.drawLine(-0.52f * ppm, -0.46f * ppm, 0.62f * ppm, -0.52f * ppm, strokePaint)
+                strokePaint.color = spec.defaultAccentColor
+                canvas.drawLine(-0.46f * ppm, -0.36f * ppm, 0.56f * ppm, -0.42f * ppm, strokePaint)
+            }
+            BodySkinStyle.CARBON_WEAVE -> {
+                strokePaint.color = bodyColor
+                strokePaint.strokeWidth = (ppm * 0.06f).coerceAtLeast(2f)
+                canvas.drawPath(bikePath, strokePaint)
+            }
+            BodySkinStyle.CYBER_CAMO -> {
+                fillPaint.color = 0xFF00E5FF.toInt()
+                canvas.drawRect(-0.22f * ppm, -0.54f * ppm, 0.06f * ppm, -0.42f * ppm, fillPaint)
+                fillPaint.color = 0xFFEC4899.toInt()
+                canvas.drawRect(0.20f * ppm, -0.60f * ppm, 0.44f * ppm, -0.46f * ppm, fillPaint)
+            }
+            BodySkinStyle.GOLD_APEX -> {
+                strokePaint.color = 0xFFFFD13B.toInt()
+                strokePaint.strokeWidth = (ppm * 0.07f).coerceAtLeast(2.2f)
+                canvas.drawPath(bikePath, strokePaint)
+            }
+        }
 
-        // Handlebars
-        strokePaint.color = Color.parseColor("#E2E8F0")
-        strokePaint.strokeWidth = (ppm * 0.07f).coerceAtLeast(2f)
-        canvas.drawLine(0.32f * ppm, -0.74f * ppm, 0.24f * ppm, -0.92f * ppm, strokePaint)
+        // Aero winglets
+        if (spec.hasAeroWinglets) {
+            fillPaint.color = spec.defaultAccentColor
+            bikePath.reset()
+            bikePath.moveTo(0.42f * ppm, -0.52f * ppm)
+            bikePath.lineTo(0.70f * ppm, -0.60f * ppm)
+            bikePath.lineTo(0.56f * ppm, -0.44f * ppm)
+            bikePath.close()
+            canvas.drawPath(bikePath, fillPaint)
+        }
 
-        // Seat
-        fillPaint.color = Color.parseColor("#0F172A")
-        rectF.set(-0.45f * ppm, -0.58f * ppm, 0.06f * ppm, -0.46f * ppm)
+        // LED Headlight & Windscreen
+        fillPaint.color = 0xFFE0F2FE.toInt()
+        canvas.drawCircle(0.76f * ppm, -0.48f * ppm, 0.08f * ppm, fillPaint)
+        strokePaint.color = 0xFF94A3B8.toInt()
+        strokePaint.strokeWidth = (ppm * 0.06f).coerceAtLeast(2f)
+        canvas.drawLine(0.38f * ppm, -0.74f * ppm, 0.58f * ppm, -0.84f * ppm, strokePaint)
+
+        // Clip-on Handlebars & Seat
+        strokePaint.color = 0xFFE2E8F0.toInt()
+        strokePaint.strokeWidth = (ppm * 0.065f).coerceAtLeast(2f)
+        canvas.drawLine(0.30f * ppm, -0.72f * ppm, 0.22f * ppm, -0.90f * ppm, strokePaint)
+        fillPaint.color = 0xFF090D16.toInt()
+        rectF.set(-0.46f * ppm, -0.57f * ppm, 0.06f * ppm, -0.46f * ppm)
         canvas.drawRoundRect(rectF, 4f, 4f, fillPaint)
 
-        // Rider (animated lean)
-        if (!isCrashed) {
+        // Rider with customizable Outfit & Helmet
+        if (showRider && !isCrashed) {
             canvas.save()
-            canvas.translate(-0.18f * ppm, -0.54f * ppm)
+            canvas.translate(-0.18f * ppm, -0.53f * ppm)
             canvas.rotate(Math.toDegrees(riderLean.toDouble()).toFloat())
 
-            // Leg
-            strokePaint.color = Color.parseColor("#1E293B")
+            // Racing pants & boots
+            strokePaint.color = outfit.colorInt
             strokePaint.strokeWidth = (ppm * 0.14f).coerceAtLeast(3.5f)
             canvas.drawLine(0f, 0f, 0.14f * ppm, 0.28f * ppm, strokePaint)
 
-            // Torso jacket
-            strokePaint.color = primaryColor
+            // Racing jacket torso + accent stripe
+            strokePaint.color = outfit.colorInt
             strokePaint.strokeWidth = (ppm * 0.18f).coerceAtLeast(4.5f)
-            canvas.drawLine(0f, 0f, 0.18f * ppm, -0.36f * ppm, strokePaint)
+            canvas.drawLine(0f, 0f, 0.20f * ppm, -0.35f * ppm, strokePaint)
+            strokePaint.color = outfit.secondaryColorInt
+            strokePaint.strokeWidth = (ppm * 0.06f).coerceAtLeast(2f)
+            canvas.drawLine(0.03f * ppm, -0.04f * ppm, 0.18f * ppm, -0.32f * ppm, strokePaint)
 
             // Arm gripping handlebar
-            strokePaint.color = Color.parseColor("#E2E8F0")
+            strokePaint.color = outfit.secondaryColorInt
             strokePaint.strokeWidth = (ppm * 0.10f).coerceAtLeast(2.8f)
-            canvas.drawLine(0.16f * ppm, -0.30f * ppm, 0.42f * ppm, -0.35f * ppm, strokePaint)
+            canvas.drawLine(0.18f * ppm, -0.29f * ppm, 0.42f * ppm, -0.34f * ppm, strokePaint)
 
-            // Helmet
-            val hx = 0.22f * ppm
-            val hy = -0.52f * ppm
-            fillPaint.color = Color.parseColor("#F8FAFC")
+            // Custom Helmet & Tinted Visor
+            val hx = 0.24f * ppm
+            val hy = -0.51f * ppm
+            fillPaint.color = helmet.colorInt
             canvas.drawCircle(hx, hy, 0.19f * ppm, fillPaint)
-            // Helmet visor
-            fillPaint.color = accentColor
-            rectF.set(hx + 0.03f * ppm, hy - 0.08f * ppm, hx + 0.19f * ppm, hy + 0.04f * ppm)
+            fillPaint.color = helmet.secondaryColorInt
+            rectF.set(hx + 0.02f * ppm, hy - 0.08f * ppm, hx + 0.19f * ppm, hy + 0.04f * ppm)
             canvas.drawRoundRect(rectF, 3f, 3f, fillPaint)
             canvas.restore()
         }

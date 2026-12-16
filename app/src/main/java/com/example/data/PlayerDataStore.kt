@@ -6,14 +6,18 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.entities.BikeCustomization
 import com.example.entities.BikeUpgrades
+import com.example.entities.BodySkinStyle
 import com.example.entities.MotorcycleCatalog
+import com.example.entities.SpeedEffectStyle
+import com.example.entities.TireTrailStyle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import org.json.JSONArray
 import org.json.JSONObject
 
-private val Context.motoRushDataStore: DataStore<Preferences> by preferencesDataStore(name = "motorush_progress_v1")
+private val Context.motoRushDataStore: DataStore<Preferences> by preferencesDataStore(name = "motorush_progress_v2")
 
 class PlayerDataStore(private val context: Context) {
     private val progressKey = stringPreferencesKey("player_progress_json")
@@ -60,11 +64,23 @@ class PlayerDataStore(private val context: Context) {
             }
             root.put("bikeUpgrades", upgradesObj)
 
-            val colorsObj = JSONObject()
-            for ((bikeId, color) in p.bikeCustomColors) {
-                colorsObj.put(bikeId, color)
+            val customObj = JSONObject()
+            for ((bikeId, c) in p.bikeCustomizations) {
+                customObj.put(
+                    bikeId,
+                    JSONObject().apply {
+                        if (c.bodyColor != null) put("bodyColor", c.bodyColor)
+                        put("skinId", c.skinId)
+                        put("rimColorId", c.rimColorId)
+                        put("outfitId", c.outfitId)
+                        put("helmetId", c.helmetId)
+                        put("tireTrailId", c.tireTrailId)
+                        put("speedEffectId", c.speedEffectId)
+                    }
+                )
             }
-            root.put("bikeCustomColors", colorsObj)
+            root.put("bikeCustomizations", customObj)
+            root.put("unlockedCustomItems", JSONArray(p.unlockedCustomItems.toList()))
 
             root.put("highestUnlockedLevel", p.highestUnlockedLevel)
             val recordsObj = JSONObject()
@@ -93,6 +109,8 @@ class PlayerDataStore(private val context: Context) {
             root.put("totalPerfectLandings", p.totalPerfectLandings)
             root.put("totalCrashes", p.totalCrashes)
             root.put("highestScore", p.highestScore)
+            root.put("totalScoreAccumulated", p.totalScoreAccumulated)
+            root.put("tutorialCompleted", p.tutorialCompleted)
             root.put("lastDailyRewardEpochDay", p.lastDailyRewardEpochDay)
             root.put("dailyStreak", p.dailyStreak)
             root.put("missionEpochDay", p.missionEpochDay)
@@ -132,7 +150,12 @@ class PlayerDataStore(private val context: Context) {
                 if (bikesArr != null) {
                     for (i in 0 until bikesArr.length()) unlockedBikes.add(bikesArr.getString(i))
                 }
+                val validIds = MotorcycleCatalog.bikes.map { it.id }.toSet()
+                unlockedBikes.retainAll(validIds)
                 if (unlockedBikes.isEmpty()) unlockedBikes.add(MotorcycleCatalog.bikes.first().id)
+
+                val selectedRaw = root.optString("selectedBikeId", MotorcycleCatalog.bikes.first().id)
+                val selectedBike = if (selectedRaw in validIds) selectedRaw else MotorcycleCatalog.bikes.first().id
 
                 val upgrades = mutableMapOf<String, BikeUpgrades>()
                 val upObj = root.optJSONObject("bikeUpgrades")
@@ -151,14 +174,28 @@ class PlayerDataStore(private val context: Context) {
                     }
                 }
 
-                val colors = mutableMapOf<String, Int>()
-                val colObj = root.optJSONObject("bikeCustomColors")
-                if (colObj != null) {
-                    val keys = colObj.keys()
+                val customizations = mutableMapOf<String, BikeCustomization>()
+                val custObj = root.optJSONObject("bikeCustomizations")
+                if (custObj != null) {
+                    val keys = custObj.keys()
                     while (keys.hasNext()) {
                         val k = keys.next()
-                        colors[k] = colObj.getInt(k)
+                        val o = custObj.getJSONObject(k)
+                        customizations[k] = BikeCustomization(
+                            bodyColor = if (o.has("bodyColor")) o.getInt("bodyColor") else null,
+                            skinId = o.optString("skinId", BodySkinStyle.FACTORY.id),
+                            rimColorId = o.optString("rimColorId", "rim_silver"),
+                            outfitId = o.optString("outfitId", "outfit_apex"),
+                            helmetId = o.optString("helmetId", "helmet_arctic"),
+                            tireTrailId = o.optString("tireTrailId", TireTrailStyle.DUST.id),
+                            speedEffectId = o.optString("speedEffectId", SpeedEffectStyle.WIND_STREAKS.id),
+                        )
                     }
+                }
+
+                val unlockedItems = PlayerProgress.defaultUnlockedCustomItems().toMutableSet()
+                root.optJSONArray("unlockedCustomItems")?.let { arr ->
+                    for (i in 0 until arr.length()) unlockedItems.add(arr.getString(i))
                 }
 
                 val records = mutableMapOf<Int, LevelRecord>()
@@ -216,11 +253,12 @@ class PlayerDataStore(private val context: Context) {
                 )
 
                 PlayerProgress(
-                    coins = root.optInt("coins", 150).coerceAtLeast(0),
-                    selectedBikeId = root.optString("selectedBikeId", MotorcycleCatalog.bikes.first().id),
+                    coins = root.optInt("coins", 250).coerceAtLeast(0),
+                    selectedBikeId = selectedBike,
                     unlockedBikeIds = unlockedBikes,
                     bikeUpgrades = upgrades,
-                    bikeCustomColors = colors,
+                    bikeCustomizations = customizations,
+                    unlockedCustomItems = unlockedItems,
                     highestUnlockedLevel = root.optInt("highestUnlockedLevel", 1).coerceIn(1, 30),
                     levelRecords = records,
                     unlockedAchievements = unlockedAch,
@@ -234,6 +272,8 @@ class PlayerDataStore(private val context: Context) {
                     totalPerfectLandings = root.optInt("totalPerfectLandings", 0),
                     totalCrashes = root.optInt("totalCrashes", 0),
                     highestScore = root.optInt("highestScore", 0),
+                    totalScoreAccumulated = root.optLong("totalScoreAccumulated", 0L),
+                    tutorialCompleted = root.optBoolean("tutorialCompleted", false),
                     lastDailyRewardEpochDay = root.optLong("lastDailyRewardEpochDay", -1L),
                     dailyStreak = root.optInt("dailyStreak", 0),
                     missionEpochDay = root.optLong("missionEpochDay", -1L),

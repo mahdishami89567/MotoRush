@@ -13,8 +13,13 @@ import com.example.data.LevelRecord
 import com.example.data.PlayerDataStore
 import com.example.data.PlayerProgress
 import com.example.data.SettingsRepository
+import com.example.entities.BikeCustomization
 import com.example.entities.BikeUpgrades
+import com.example.entities.BodySkinStyle
+import com.example.entities.CustomizationCatalog
 import com.example.entities.MotorcycleCatalog
+import com.example.entities.SpeedEffectStyle
+import com.example.entities.TireTrailStyle
 import com.example.entities.UpgradeCategory
 import com.example.game.GameEngine
 import com.example.levels.LevelManager
@@ -48,6 +53,7 @@ class MotoRushViewModel(application: Application) : AndroidViewModel(application
         soundManager = soundManager,
         onLevelCompleted = { result -> handleLevelCompleted(result) },
         onGameOver = { result -> handleGameOver(result) },
+        onTutorialCompleted = { markTutorialCompleted() },
     )
 
     init {
@@ -69,14 +75,21 @@ class MotoRushViewModel(application: Application) : AndroidViewModel(application
         _toastMessage.value = null
     }
 
-    fun startLevel(levelNumber: Int) {
+    fun startLevel(levelNumber: Int, forceTutorial: Boolean = false) {
         val p = progress.value
         val clampedLevel = levelNumber.coerceIn(1, LevelManager.totalLevels)
         _activeLevelNumber.value = clampedLevel
         val bikeSpec = MotorcycleCatalog.byId(p.selectedBikeId)
         val upgrades = p.bikeUpgrades[bikeSpec.id] ?: BikeUpgrades()
-        val customColor = p.bikeCustomColors[bikeSpec.id]
-        gameEngine.loadLevel(clampedLevel, bikeSpec, upgrades, customColor)
+        val customization = p.customizationFor(bikeSpec.id)
+        val showTutorial = forceTutorial || (clampedLevel == 1 && !p.tutorialCompleted)
+        gameEngine.loadLevel(
+            levelNumber = clampedLevel,
+            bikeSpec = bikeSpec,
+            upgrades = upgrades,
+            customization = customization,
+            showInteractiveTutorial = showTutorial,
+        )
     }
 
     fun restartCurrentLevel() {
@@ -97,6 +110,12 @@ class MotoRushViewModel(application: Application) : AndroidViewModel(application
         soundManager.stopAll()
         musicManager.stop()
         super.onCleared()
+    }
+
+    private fun markTutorialCompleted() {
+        viewModelScope.launch {
+            dataStore.updateProgress { it.copy(tutorialCompleted = true) }
+        }
     }
 
     private fun handleLevelCompleted(result: GameEngine.LevelFinishResult) {
@@ -133,6 +152,7 @@ class MotoRushViewModel(application: Application) : AndroidViewModel(application
                     totalFrontflips = current.totalFrontflips + result.frontflips,
                     totalPerfectLandings = current.totalPerfectLandings + result.perfectLandings,
                     highestScore = maxOf(current.highestScore, result.score),
+                    totalScoreAccumulated = current.totalScoreAccumulated + result.score,
                 )
                 next = MissionManager.recordRunProgress(
                     progress = next,
@@ -156,6 +176,7 @@ class MotoRushViewModel(application: Application) : AndroidViewModel(application
                     totalCoinsCollected = current.totalCoinsCollected + (result.coinsCollected / 5).coerceAtLeast(0),
                     totalCrashes = current.totalCrashes + 1,
                     highestScore = maxOf(current.highestScore, result.score),
+                    totalScoreAccumulated = current.totalScoreAccumulated + result.score,
                 )
                 next = MissionManager.recordRunProgress(
                     progress = next,
@@ -170,12 +191,13 @@ class MotoRushViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun selectOrBuyBike(bikeId: String) {
+    fun selectOrBuyBike(bikeId: String, onSuccess: () -> Unit = {}) {
         val spec = MotorcycleCatalog.byId(bikeId)
         viewModelScope.launch {
             dataStore.updateProgress { current ->
                 if (bikeId in current.unlockedBikeIds) {
                     soundManager.playClick()
+                    onSuccess()
                     current.copy(selectedBikeId = bikeId)
                 } else {
                     val newBalance = CoinManager.spend(current.coins, spec.price)
@@ -183,8 +205,9 @@ class MotoRushViewModel(application: Application) : AndroidViewModel(application
                         _toastMessage.value = "Need ${spec.price - current.coins} more coins!"
                         current
                     } else {
-                        soundManager.playStunt()
+                        soundManager.playVictory()
                         _toastMessage.value = "${spec.name} unlocked!"
+                        onSuccess()
                         val updated = current.copy(
                             coins = newBalance,
                             unlockedBikeIds = current.unlockedBikeIds + bikeId,
@@ -197,16 +220,7 @@ class MotoRushViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun setBikeCustomColor(bikeId: String, colorInt: Int) {
-        soundManager.playClick()
-        viewModelScope.launch {
-            dataStore.updateProgress { current ->
-                current.copy(bikeCustomColors = current.bikeCustomColors + (bikeId to colorInt))
-            }
-        }
-    }
-
-    fun upgradeBike(bikeId: String, category: UpgradeCategory) {
+    fun upgradeBike(bikeId: String, category: UpgradeCategory, onSuccess: () -> Unit = {}) {
         val spec = MotorcycleCatalog.byId(bikeId)
         viewModelScope.launch {
             dataStore.updateProgress { current ->
@@ -221,12 +235,91 @@ class MotoRushViewModel(application: Application) : AndroidViewModel(application
                     current
                 } else {
                     soundManager.playCoin()
+                    onSuccess()
                     current.copy(
                         coins = newBalance,
                         bikeUpgrades = current.bikeUpgrades + (bikeId to curUp.withUpgraded(category)),
                     )
                 }
             }
+        }
+    }
+
+    private fun purchaseOrApplyCustomItem(
+        bikeId: String,
+        unlockKey: String,
+        price: Int,
+        itemLabel: String,
+        applyCustomization: (BikeCustomization) -> BikeCustomization,
+    ) {
+        viewModelScope.launch {
+            dataStore.updateProgress { current ->
+                val alreadyOwned = price == 0 || unlockKey in current.unlockedCustomItems
+                val newBalance = if (alreadyOwned) current.coins else CoinManager.spend(current.coins, price)
+                if (newBalance == null) {
+                    _toastMessage.value = "Need ${price - current.coins} more coins for $itemLabel!"
+                    current
+                } else {
+                    if (!alreadyOwned) {
+                        soundManager.playStunt()
+                        _toastMessage.value = "$itemLabel unlocked!"
+                    } else {
+                        soundManager.playClick()
+                    }
+                    val updatedCust = applyCustomization(current.customizationFor(bikeId))
+                    current.copy(
+                        coins = newBalance,
+                        unlockedCustomItems = current.unlockedCustomItems + unlockKey,
+                        bikeCustomizations = current.bikeCustomizations + (bikeId to updatedCust),
+                    )
+                }
+            }
+        }
+    }
+
+    fun selectOrUnlockBodyColor(bikeId: String, itemId: String) {
+        val item = CustomizationCatalog.bodyColors.firstOrNull { it.id == itemId } ?: return
+        purchaseOrApplyCustomItem(bikeId, item.id, item.price, item.name) {
+            it.copy(bodyColor = item.colorInt)
+        }
+    }
+
+    fun selectOrUnlockSkin(bikeId: String, skin: BodySkinStyle) {
+        purchaseOrApplyCustomItem(bikeId, "skin_${skin.id}", skin.price, skin.displayName) {
+            it.copy(skinId = skin.id)
+        }
+    }
+
+    fun selectOrUnlockRimColor(bikeId: String, itemId: String) {
+        val item = CustomizationCatalog.rimById(itemId)
+        purchaseOrApplyCustomItem(bikeId, item.id, item.price, item.name) {
+            it.copy(rimColorId = item.id)
+        }
+    }
+
+    fun selectOrUnlockOutfit(bikeId: String, itemId: String) {
+        val item = CustomizationCatalog.outfitById(itemId)
+        purchaseOrApplyCustomItem(bikeId, item.id, item.price, item.name) {
+            it.copy(outfitId = item.id)
+        }
+    }
+
+    fun selectOrUnlockHelmet(bikeId: String, itemId: String) {
+        val item = CustomizationCatalog.helmetById(itemId)
+        purchaseOrApplyCustomItem(bikeId, item.id, item.price, item.name) {
+            it.copy(helmetId = item.id)
+        }
+    }
+
+    fun selectOrUnlockTireTrail(bikeId: String, trail: TireTrailStyle) {
+        purchaseOrApplyCustomItem(bikeId, "trail_${trail.id}", trail.price, trail.displayName) {
+            it.copy(tireTrailId = trail.id)
+        }
+    }
+
+    fun selectOrUnlockSpeedEffect(bikeId: String, fx: SpeedEffectStyle) {
+        purchaseOrApplyCustomItem(bikeId, "speed_${fx.id}", fx.price, fx.displayName) {
+            it.copy(speedEffectId = fx.id)
         }
     }
 
@@ -321,8 +414,8 @@ class MotoRushViewModel(application: Application) : AndroidViewModel(application
 
     fun shareProfileChallenge(context: Context) {
         val p = progress.value
-        val text = "MotoRush Stats: ${p.totalStars()}/90 Stars | High Score: ${p.highestScore} | " +
-            "${p.totalStunts} Stunts landed! Download MotoRush and try to beat my record!"
+        val text = "MotoRush Lv.${p.playerLevel()} (${p.playerRankTitle()}): ${p.totalStars()}/90 Stars | " +
+            "High Score: ${p.highestScore} | ${p.unlockedBikeIds.size}/12 Superbikes! Try to beat my record!"
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_SUBJECT, "MotoRush Challenge")

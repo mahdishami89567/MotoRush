@@ -3,14 +3,17 @@ package com.example.game
 import android.graphics.Canvas
 import android.graphics.Color
 import com.example.audio.SoundManager
+import com.example.entities.BikeCustomization
 import com.example.entities.BikeUpgrades
 import com.example.entities.Coin
+import com.example.entities.CustomizationCatalog
 import com.example.entities.Motorcycle
 import com.example.entities.MotorcycleSpec
 import com.example.entities.Obstacle
 import com.example.entities.ParticleKind
 import com.example.entities.ParticlePool
 import com.example.entities.PopupPool
+import com.example.entities.TireTrailStyle
 import com.example.levels.LevelDefinition
 import com.example.levels.LevelManager
 import com.example.physics.CollisionDetector
@@ -29,6 +32,7 @@ class GameEngine(
     private val soundManager: SoundManager,
     private val onLevelCompleted: (LevelFinishResult) -> Unit,
     private val onGameOver: (LevelFailResult) -> Unit,
+    private val onTutorialCompleted: () -> Unit = {},
 ) {
     data class LevelFinishResult(
         val levelNumber: Int,
@@ -62,7 +66,7 @@ class GameEngine(
     private val scoreManager = ScoreManager()
     private val camera = GameCamera()
     private val renderer = GameRenderer()
-    private val particles = ParticlePool(220)
+    private val particles = ParticlePool(240)
     private val popups = PopupPool(12)
 
     val bike = Motorcycle()
@@ -75,7 +79,6 @@ class GameEngine(
     var graphicsQuality: Int = 2
     var controlSensitivity: Float = 1.0f
 
-    // Input flags set by GameView multi-touch
     @Volatile var throttleHeld: Boolean = false
     @Volatile var brakeHeld: Boolean = false
     @Volatile var tiltBackHeld: Boolean = false
@@ -98,11 +101,16 @@ class GameEngine(
     private var lastViewportH: Int = 720
     private var wasAirbornePrev: Boolean = false
 
+    private var tutorialActive: Boolean = false
+    private var tutorialStep: TutorialStep = TutorialStep.COMPLETED
+    private var tutorialStepTimer: Float = 0f
+
     fun loadLevel(
         levelNumber: Int,
         bikeSpec: MotorcycleSpec,
         upgrades: BikeUpgrades,
-        customColor: Int?,
+        customization: BikeCustomization,
+        showInteractiveTutorial: Boolean = false,
         viewportW: Int = lastViewportW,
         viewportH: Int = lastViewportH,
     ) {
@@ -116,7 +124,7 @@ class GameEngine(
         activeObstacles = level.obstacles.map { it.copy() }
 
         val startGround = terrain.sampleTerrainOnly(0f)
-        bike.reset(0f, startGround.y, bikeSpec, upgrades, customColor)
+        bike.reset(0f, startGround.y, bikeSpec, upgrades, customization)
         camera.reset(0f, startGround.y, lastViewportW, lastViewportH)
 
         scoreManager.reset()
@@ -141,17 +149,11 @@ class GameEngine(
         tiltFrontHeld = false
         dragTiltInput = 0f
 
-        if (level.isTutorial) {
-            popups.spawn(
-                text = "HOLD RIGHT TO GAS",
-                subText = "TILT BUTTONS TO FLIP!",
-                color = Color.parseColor("#00E5FF"),
-                worldX = 4.5f,
-                worldY = 3.2f,
-                duration = 3.2f,
-            )
-        }
+        tutorialActive = showInteractiveTutorial || level.isTutorial
+        tutorialStep = if (tutorialActive) TutorialStep.ACCELERATE else TutorialStep.COMPLETED
+        tutorialStepTimer = 0f
 
+        soundManager.setEngineProfile(bikeSpec.soundProfile)
         soundManager.startEngineLoop()
         emitHudSnapshot()
     }
@@ -195,7 +197,6 @@ class GameEngine(
             return
         }
 
-        // Update moving obstacles
         for (obs in activeObstacles) {
             obs.update(elapsedTimeSec)
         }
@@ -221,31 +222,27 @@ class GameEngine(
         if (phase == PlayPhase.PLAYING) {
             elapsedTimeSec += clampedDt
             scoreManager.update(clampedDt)
+            advanceTutorial(clampedDt, throttle, brake, airTilt)
 
-            // Distance score
             if (bike.x > maxDistanceX) {
                 scoreManager.addDistanceScore(bike.x - maxDistanceX)
                 maxDistanceX = bike.x
             }
 
-            // Takeoff sound
             if (bike.isAirborne && !wasAirbornePrev && bike.vy > 3.5f) {
                 soundManager.playJump()
             }
             wasAirbornePrev = bike.isAirborne
 
-            // Live mid-air flip indicator
             if (physResult.airborneFlipJustCompleted != 0) {
                 val txt = if (physResult.airborneFlipJustCompleted > 0) "BACKFLIP!" else "FRONTFLIP!"
-                popups.spawn(txt, "LAND CLEAN!", Color.parseColor("#00E5FF"), bike.x, bike.y + 1.8f, 0.9f)
+                popups.spawn(txt, "LAND CLEAN!", 0xFF00E5FF.toInt(), bike.x, bike.y + 1.8f, 0.9f)
             }
 
-            // Bad landing crash check
             if (physResult.crashedByBadLanding) {
                 triggerCrash("Bad landing angle")
             }
 
-            // Stunt banners & landing particles
             if (physResult.landedThisFrame && !bike.isCrashed) {
                 val heavy = physResult.landingImpactSpeed > 10f
                 soundManager.playLand(heavy)
@@ -281,37 +278,41 @@ class GameEngine(
                 }
             }
 
-            // Wheel dust & exhaust particles while driving
+            // Custom Tire Trail + Speed Effects
             dustEmitTimer += clampedDt
-            if (dustEmitTimer >= 0.055f) {
+            if (dustEmitTimer >= 0.045f) {
                 dustEmitTimer = 0f
-                if (bike.rearWheel.isGrounded && abs(bike.vx) > 4f && graphicsQuality >= 1) {
+                val trail = CustomizationCatalog.trailById(bike.customization.tireTrailId)
+                val speedFx = CustomizationCatalog.speedEffectById(bike.customization.speedEffectId)
+
+                if ((bike.rearWheel.isGrounded || trail != TireTrailStyle.DUST) && abs(bike.vx) > 3.5f && graphicsQuality >= 1) {
+                    val trailColor = if (trail == TireTrailStyle.DUST) level.environment.dustColor else trail.colorHex
                     particles.spawn(
                         x = bike.rearWheel.worldX - 0.25f,
-                        y = bike.rearWheel.worldY - bike.rearWheel.radius * 0.8f,
-                        vx = -bike.vx * 0.22f + (Random.nextFloat() - 0.5f) * 1.5f,
-                        vy = 0.8f + Random.nextFloat() * 1.3f,
-                        size = 0.12f + Random.nextFloat() * 0.10f,
-                        life = 0.35f,
-                        color = level.environment.dustColor,
+                        y = bike.rearWheel.worldY - bike.rearWheel.radius * 0.65f,
+                        vx = -bike.vx * 0.22f + (Random.nextFloat() - 0.5f) * 1.1f,
+                        vy = if (trail == TireTrailStyle.DUST) 0.7f + Random.nextFloat() else (Random.nextFloat() - 0.5f) * 0.6f,
+                        size = if (trail == TireTrailStyle.DUST) 0.13f else 0.15f,
+                        life = if (trail == TireTrailStyle.DUST) 0.35f else 0.45f,
+                        color = trailColor,
                         kind = ParticleKind.DUST,
                     )
                 }
-                if (throttle > 0.4f && graphicsQuality >= 2) {
+
+                if (throttle > 0.35f && graphicsQuality >= 2) {
                     particles.spawn(
                         x = bike.x - cos(bike.angleRad) * 0.9f,
                         y = bike.y - sin(bike.angleRad) * 0.9f,
-                        vx = -cos(bike.angleRad) * 4f + (Random.nextFloat() - 0.5f),
-                        vy = -sin(bike.angleRad) * 4f + Random.nextFloat(),
-                        size = 0.09f,
-                        life = 0.25f,
-                        color = Color.parseColor("#FF6B1A"),
+                        vx = -cos(bike.angleRad) * 4.5f + (Random.nextFloat() - 0.5f),
+                        vy = -sin(bike.angleRad) * 4.5f + Random.nextFloat(),
+                        size = 0.10f,
+                        life = 0.26f,
+                        color = speedFx.colorHex,
                         kind = ParticleKind.EXHAUST,
                     )
                 }
             }
 
-            // Collisions
             val events = collisions.check(
                 bike = bike,
                 level = level,
@@ -337,7 +338,7 @@ class GameEngine(
                         vy = sin(a) * 3.8f,
                         size = 0.11f,
                         life = 0.38f,
-                        color = Color.parseColor("#FFD13B"),
+                        color = 0xFFFFD13B.toInt(),
                         kind = ParticleKind.COIN_BURST,
                     )
                 }
@@ -348,7 +349,7 @@ class GameEngine(
                 bike.vx = maxOf(bike.vx + 9.5f, bike.stats.maxSpeedMps * 1.18f)
                 soundManager.playBoost()
                 camera.triggerShake(0.35f)
-                popups.spawn("TURBO BOOST!", "+SPEED", Color.parseColor("#00E5FF"), bike.x, bike.y + 1.6f, 1.0f)
+                popups.spawn("TURBO BOOST!", "+SPEED", 0xFF00E5FF.toInt(), bike.x, bike.y + 1.6f, 1.0f)
             }
 
             if (events.hitBouncePad) {
@@ -356,7 +357,7 @@ class GameEngine(
                 bike.vy = maxOf(bike.vy + 14.5f, 14.0f)
                 bike.vx = maxOf(bike.vx, 12.5f)
                 soundManager.playJump()
-                popups.spawn("MEGA BOUNCE!", "DO A FLIP!", Color.parseColor("#FF6B1A"), bike.x, bike.y + 1.6f, 1.1f)
+                popups.spawn("MEGA BOUNCE!", "DO A FLIP!", 0xFFFF6B1A.toInt(), bike.x, bike.y + 1.6f, 1.1f)
             }
 
             if (events.crashed) {
@@ -386,6 +387,37 @@ class GameEngine(
         emitHudSnapshot()
     }
 
+    private fun advanceTutorial(dt: Float, throttle: Float, brake: Float, airTilt: Float) {
+        if (!tutorialActive) return
+        when (tutorialStep) {
+            TutorialStep.ACCELERATE -> {
+                if (throttle > 0.2f && bike.x > 4f) {
+                    tutorialStepTimer += dt
+                    if (tutorialStepTimer >= 0.7f) {
+                        tutorialStep = TutorialStep.BRAKE
+                        tutorialStepTimer = 0f
+                    }
+                }
+            }
+            TutorialStep.BRAKE -> {
+                tutorialStepTimer += dt
+                if (brake > 0.2f || bike.x > 26f || tutorialStepTimer >= 4.0f) {
+                    tutorialStep = TutorialStep.AIR_FLIPS
+                    tutorialStepTimer = 0f
+                }
+            }
+            TutorialStep.AIR_FLIPS -> {
+                tutorialStepTimer += dt
+                if (abs(airTilt) > 0.2f || bike.x > 65f || tutorialStepTimer >= 6.0f) {
+                    tutorialStep = TutorialStep.COMPLETED
+                    tutorialActive = false
+                    onTutorialCompleted()
+                }
+            }
+            TutorialStep.COMPLETED -> Unit
+        }
+    }
+
     private fun triggerCrash(reason: String) {
         if (bike.isCrashed || phase != PlayPhase.PLAYING) return
         crashesThisAttempt++
@@ -408,12 +440,12 @@ class GameEngine(
                 vy = sin(angle) * speed + 4f,
                 size = 0.14f + Random.nextFloat() * 0.14f,
                 life = 0.85f,
-                color = if (i % 2 == 0) bike.primaryColor else Color.parseColor("#FF6B1A"),
+                color = if (i % 2 == 0) bike.primaryColor else 0xFFFF6B1A.toInt(),
                 kind = ParticleKind.CRASH_DEBRIS,
                 rotSpeed = (Random.nextFloat() - 0.5f) * 14f,
             )
         }
-        popups.spawn("WIPEOUT!", reason.uppercase(), Color.parseColor("#EF4444"), bike.x, bike.y + 1.5f, 1.3f)
+        popups.spawn("WIPEOUT!", reason.uppercase(), 0xFFEF4444.toInt(), bike.x, bike.y + 1.5f, 1.3f)
         emitHudSnapshot(crashReason = reason)
     }
 
@@ -424,11 +456,11 @@ class GameEngine(
         soundManager.playVictory()
 
         val confettiColors = intArrayOf(
-            Color.parseColor("#FFD13B"),
-            Color.parseColor("#00E5FF"),
-            Color.parseColor("#FF6B1A"),
-            Color.parseColor("#22C55E"),
-            Color.parseColor("#EC4899"),
+            0xFFFFD13B.toInt(),
+            0xFF00E5FF.toInt(),
+            0xFFFF6B1A.toInt(),
+            0xFF22C55E.toInt(),
+            0xFFEC4899.toInt(),
         )
         val confettiCount = if (graphicsQuality >= 1) 42 else 16
         for (i in 0 until confettiCount) {
@@ -490,7 +522,8 @@ class GameEngine(
             levelNumber = level.levelNumber,
             levelTitle = level.title,
             environmentName = level.environment.displayName,
-            isTutorial = level.isTutorial,
+            isTutorial = tutorialActive,
+            tutorialStep = tutorialStep,
             phase = phase,
             elapsedTimeSec = elapsedTimeSec,
             targetTimeSec = level.targetTimeSec,

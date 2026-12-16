@@ -1,5 +1,9 @@
 package com.example.ui
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -20,9 +24,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.example.ui.theme.CyberCyan
 import com.example.ui.theme.ElevatedCard
 import com.example.ui.theme.TextPrimary
@@ -32,10 +38,12 @@ object MotoRoutes {
     const val MAIN_MENU = "main_menu"
     const val LEVELS = "levels"
     const val GARAGE = "garage"
-    const val DAILY = "daily"
+    const val DAILY = "daily/{section}"
     const val PROFILE = "profile"
     const val SETTINGS = "settings"
     const val GAME = "game"
+
+    fun daily(section: Int): String = "daily/$section"
 }
 
 @Composable
@@ -73,6 +81,26 @@ fun MotoRushApp(
         NavHost(
             navController = navController,
             startDestination = MotoRoutes.SPLASH,
+            enterTransition = {
+                fadeIn(tween(220)) + slideIntoContainer(
+                    AnimatedContentTransitionScope.SlideDirection.Start,
+                    animationSpec = tween(240),
+                    initialOffset = { it / 6 },
+                )
+            },
+            exitTransition = {
+                fadeOut(tween(180))
+            },
+            popEnterTransition = {
+                fadeIn(tween(200))
+            },
+            popExitTransition = {
+                fadeOut(tween(180)) + slideOutOfContainer(
+                    AnimatedContentTransitionScope.SlideDirection.End,
+                    animationSpec = tween(220),
+                    targetOffset = { it / 6 },
+                )
+            },
         ) {
             composable(MotoRoutes.SPLASH) {
                 SplashScreen(
@@ -101,9 +129,13 @@ fun MotoRushApp(
                         viewModel.soundManager.playClick()
                         navController.navigate(MotoRoutes.GARAGE)
                     },
-                    onDailyClick = {
+                    onDailyRewardsClick = {
                         viewModel.soundManager.playClick()
-                        navController.navigate(MotoRoutes.DAILY)
+                        navController.navigate(MotoRoutes.daily(0))
+                    },
+                    onMissionsClick = {
+                        viewModel.soundManager.playClick()
+                        navController.navigate(MotoRoutes.daily(1))
                     },
                     onProfileClick = {
                         viewModel.soundManager.playClick()
@@ -131,16 +163,27 @@ fun MotoRushApp(
             composable(MotoRoutes.GARAGE) {
                 GarageScreen(
                     progress = progress,
-                    onSelectOrBuyBike = { bikeId -> viewModel.selectOrBuyBike(bikeId) },
-                    onUpgradeBike = { bikeId, cat -> viewModel.upgradeBike(bikeId, cat) },
-                    onCustomizeColor = { bikeId, colorInt -> viewModel.setBikeCustomColor(bikeId, colorInt) },
+                    onSelectOrBuyBike = { bikeId, onSuccess -> viewModel.selectOrBuyBike(bikeId, onSuccess) },
+                    onUpgradeBike = { bikeId, cat, onSuccess -> viewModel.upgradeBike(bikeId, cat, onSuccess) },
+                    onSelectBodyColor = { bikeId, id -> viewModel.selectOrUnlockBodyColor(bikeId, id) },
+                    onSelectSkin = { bikeId, skin -> viewModel.selectOrUnlockSkin(bikeId, skin) },
+                    onSelectRimColor = { bikeId, id -> viewModel.selectOrUnlockRimColor(bikeId, id) },
+                    onSelectOutfit = { bikeId, id -> viewModel.selectOrUnlockOutfit(bikeId, id) },
+                    onSelectHelmet = { bikeId, id -> viewModel.selectOrUnlockHelmet(bikeId, id) },
+                    onSelectTireTrail = { bikeId, trail -> viewModel.selectOrUnlockTireTrail(bikeId, trail) },
+                    onSelectSpeedEffect = { bikeId, fx -> viewModel.selectOrUnlockSpeedEffect(bikeId, fx) },
                     onBack = { navController.popBackStack() },
                 )
             }
 
-            composable(MotoRoutes.DAILY) {
+            composable(
+                route = MotoRoutes.DAILY,
+                arguments = listOf(navArgument("section") { type = NavType.IntType; defaultValue = 0 }),
+            ) { backStackEntry ->
+                val section = backStackEntry.arguments?.getInt("section") ?: 0
                 DailyRewardsMissionsScreen(
                     progress = progress,
+                    initialSection = section,
                     onClaimDailyReward = { viewModel.claimDailyReward() },
                     onClaimMission = { id -> viewModel.claimMissionReward(id) },
                     onBack = { navController.popBackStack() },
@@ -161,6 +204,11 @@ fun MotoRushApp(
                     progress = progress,
                     onUpdateSettings = { t -> viewModel.updateSettings(t) },
                     onSetGraphicsQuality = { q -> viewModel.setGraphicsQuality(q) },
+                    onReplayTutorial = {
+                        viewModel.soundManager.playClick()
+                        viewModel.startLevel(1, forceTutorial = true)
+                        navController.navigate(MotoRoutes.GAME)
+                    },
                     onResetProgress = { viewModel.resetProgress() },
                     onBack = { navController.popBackStack() },
                 )

@@ -16,6 +16,7 @@ class Motorcycle {
     var spec: MotorcycleSpec = MotorcycleCatalog.bikes.first()
     var primaryColor: Int = spec.defaultPrimaryColor
     var accentColor: Int = spec.defaultAccentColor
+    var customization: BikeCustomization = BikeCustomization()
     var stats: EffectiveBikeStats = spec.computeEffectiveStats(BikeUpgrades())
 
     val rearWheel = Wheel()
@@ -42,11 +43,12 @@ class Motorcycle {
         startY: Float,
         bikeSpec: MotorcycleSpec,
         upgrades: BikeUpgrades,
-        customPrimaryColor: Int?,
+        custom: BikeCustomization = BikeCustomization(),
     ) {
         spec = bikeSpec
         stats = bikeSpec.computeEffectiveStats(upgrades)
-        primaryColor = customPrimaryColor ?: bikeSpec.defaultPrimaryColor
+        customization = custom
+        primaryColor = custom.bodyColor ?: bikeSpec.defaultPrimaryColor
         accentColor = bikeSpec.defaultAccentColor
 
         x = startX
@@ -87,11 +89,9 @@ class Motorcycle {
         val halfBase = spec.wheelBaseM * 0.5f
         val cosA = cos(angleRad)
         val sinA = sin(angleRad)
-        // Normal pointing up relative to bike chassis
         val upX = -sinA
         val upY = cosA
 
-        // When suspension compresses, wheel moves closer to chassis along chassis up vector
         val rearSusp = rearWheel.suspensionCompression
         val frontSusp = frontWheel.suspensionCompression
 
@@ -105,7 +105,6 @@ class Motorcycle {
     fun headWorldX(): Float {
         val cosA = cos(angleRad)
         val sinA = sin(angleRad)
-        // Rider helmet local coordinates: slightly forward (+0.04), high (+1.06)
         return x + 0.04f * cosA - 1.06f * sinA
     }
 

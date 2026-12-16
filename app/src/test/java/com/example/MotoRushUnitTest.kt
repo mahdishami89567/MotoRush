@@ -2,12 +2,17 @@ package com.example
 
 import com.example.data.LevelRecord
 import com.example.data.PlayerProgress
+import com.example.entities.BikeCustomization
 import com.example.entities.BikeUpgrades
+import com.example.entities.BodySkinStyle
 import com.example.entities.Coin
+import com.example.entities.CustomizationCatalog
 import com.example.entities.Motorcycle
 import com.example.entities.MotorcycleCatalog
 import com.example.entities.Obstacle
 import com.example.entities.ObstacleType
+import com.example.entities.SpeedEffectStyle
+import com.example.entities.TireTrailStyle
 import com.example.entities.UpgradeCategory
 import com.example.levels.LevelDefinitions
 import com.example.levels.LevelEnvironment
@@ -51,8 +56,13 @@ class MotoRushUnitTest {
     }
 
     @Test
-    fun all8BikesExistAndUpgradesImprovePerformanceAndCapAt5() {
-        assertTrue(MotorcycleCatalog.bikes.size >= 8)
+    fun all12InspiredBikesExistWithDistinctSoundProfilesAndUpgradesImproveStats() {
+        assertTrue(MotorcycleCatalog.bikes.size >= 12)
+        val distinctIds = MotorcycleCatalog.bikes.map { it.id }.toSet()
+        assertEquals(MotorcycleCatalog.bikes.size, distinctIds.size)
+        val soundProfiles = MotorcycleCatalog.bikes.map { it.soundProfile }.toSet()
+        assertTrue("Multiple engine sound profiles must be represented", soundProfiles.size >= 5)
+
         val starter = MotorcycleCatalog.bikes.first()
         val baseStats = starter.computeEffectiveStats(BikeUpgrades())
         var up = BikeUpgrades()
@@ -72,6 +82,37 @@ class MotoRushUnitTest {
         assertTrue(maxedStats.brakeDecelMps2 > baseStats.brakeDecelMps2)
         assertTrue(maxedStats.suspensionDamping > baseStats.suspensionDamping)
         assertTrue(maxedStats.airTorqueRadPerSec2 > baseStats.airTorqueRadPerSec2)
+
+        UpgradeCategory.entries.forEach { cat ->
+            val before = starter.ratingWithUpgrades(cat, BikeUpgrades())
+            val after = starter.ratingWithUpgrades(cat, BikeUpgrades().withUpgraded(cat))
+            assertTrue("Before->After rating for $cat must increase", after > before)
+        }
+    }
+
+    @Test
+    fun customizationCatalogAndPlayerProgressionXpWorkCorrectly() {
+        assertTrue(CustomizationCatalog.bodyColors.size >= 6)
+        assertTrue(CustomizationCatalog.rimColors.size >= 4)
+        assertTrue(CustomizationCatalog.riderOutfits.size >= 4)
+        assertTrue(CustomizationCatalog.helmets.size >= 4)
+        assertTrue(BodySkinStyle.entries.size >= 4)
+        assertTrue(TireTrailStyle.entries.size >= 4)
+        assertTrue(SpeedEffectStyle.entries.size >= 4)
+
+        val starter = PlayerProgress()
+        assertEquals(1, starter.playerLevel())
+        assertTrue(starter.unlockedCustomItems.containsAll(PlayerProgress.defaultUnlockedCustomItems()))
+
+        val veteran = starter.copy(
+            totalLevelsCompleted = 10,
+            totalStunts = 25,
+            totalCoinsCollected = 150,
+            totalDistanceMeters = 3600f,
+            levelRecords = mapOf(1 to LevelRecord(1, completed = true, stars = 3)),
+        )
+        assertTrue(veteran.totalXp() > starter.totalXp())
+        assertTrue(veteran.playerLevel() > 1)
     }
 
     @Test
@@ -80,7 +121,7 @@ class MotoRushUnitTest {
         val terrain = TerrainPhysics(level1)
         val physics = MotorcyclePhysics(terrain)
         val bike = Motorcycle()
-        bike.reset(0f, 0f, MotorcycleCatalog.bikes.first(), BikeUpgrades(), null)
+        bike.reset(0f, 0f, MotorcycleCatalog.bikes.first(), BikeUpgrades(), BikeCustomization())
 
         // Drive forward for 1.5 seconds on flat tutorial start
         repeat(90) {
@@ -107,7 +148,7 @@ class MotoRushUnitTest {
         val terrain = TerrainPhysics(level1)
         val detector = CollisionDetector()
         val bike = Motorcycle()
-        bike.reset(5f, 0f, MotorcycleCatalog.bikes.first(), BikeUpgrades(), null)
+        bike.reset(5f, 0f, MotorcycleCatalog.bikes.first(), BikeUpgrades(), BikeCustomization())
 
         val coin = Coin(x = 5.2f, y = 0.6f, value = 5)
         val saw = Obstacle(ObstacleType.SPINNING_SAW, baseX = 50f, baseY = 2f, width = 1.3f, height = 1.3f)

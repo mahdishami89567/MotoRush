@@ -63,6 +63,7 @@ fun SettingsScreen(
     progress: PlayerProgress,
     onUpdateSettings: ((GameSettings) -> GameSettings) -> Unit,
     onSetGraphicsQuality: (GraphicsQuality) -> Unit,
+    onReplayTutorial: () -> Unit,
     onResetProgress: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -216,6 +217,16 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text("DATA & PRIVACY", style = MaterialTheme.typography.labelLarge, color = TextSecondary)
+                    OutlinedButton(
+                        onClick = onReplayTutorial,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("replay_tutorial_button"),
+                        shape = RoundedCornerShape(14.dp),
+                    ) {
+                        Text("Replay Interactive Tutorial", color = CyberCyan)
+                    }
                     OutlinedButton(
                         onClick = { showPrivacyDialog = true },
                         modifier = Modifier
