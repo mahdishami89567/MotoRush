@@ -12,6 +12,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        legacy: ['false', 'true']
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -28,11 +32,11 @@ jobs:
           packages: 'platform-tools platforms;android-36.1 build-tools;36.0.0'
 
       - name: Build unsigned release for local signing
-        run: ./gradlew --no-daemon :app:assembleRelease -PlocalSigning=true
+        run: ./gradlew --no-daemon :app:assembleRelease -PlocalSigning=true -PlegacyPackage=${{ matrix.legacy }}
 
       - uses: actions/upload-artifact@v4
         with:
-          name: MotoRush-unsigned
+          name: MotoRush-unsigned-legacy-${{ matrix.legacy }}
           path: app/build/outputs/apk/release/*unsigned.apk
           if-no-files-found: error
           retention-days: 3
