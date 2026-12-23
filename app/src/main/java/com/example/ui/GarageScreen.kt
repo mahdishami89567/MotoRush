@@ -4,7 +4,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,7 +65,6 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -245,13 +243,8 @@ fun GarageScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(175.dp)
-                                    .scale(if (page == pagerState.currentPage) pulseScale.value else 1f)
-                                    .pointerInput(page) {
-                                        detectHorizontalDragGestures { _, dragAmount ->
-                                            inspectYawDeg = (inspectYawDeg + dragAmount * 0.32f).coerceIn(-34f, 34f)
-                                        }
-                                    },
+                                    .height(222.dp)
+                                    .scale(if (page == pagerState.currentPage) pulseScale.value else 1f),
                             ) {
                                 BikePreviewCanvas(
                                     spec = pageBike,
@@ -259,6 +252,7 @@ fun GarageScreen(
                                     inspectYawDeg = inspectYawDeg,
                                     pitchDeg = presetPitchDeg,
                                     animateIdle = true,
+                                    showRider = selectedTab == 2,
                                     modifier = Modifier.fillMaxSize(),
                                 )
                                 // Status pill
@@ -314,7 +308,7 @@ fun GarageScreen(
                             }
                         }
 
-                        // Angle inspection controls + dots
+                        // Angle inspection controls
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -343,18 +337,7 @@ fun GarageScreen(
                                     presetPitchDeg = -5f
                                 }
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                bikes.indices.forEach { idx ->
-                                    Box(
-                                        modifier = Modifier
-                                            .size(if (idx == pagerState.currentPage) 9.dp else 6.dp)
-                                            .clip(CircleShape)
-                                            .background(
-                                                if (idx == pagerState.currentPage) TurboOrange else CardBorder
-                                            )
-                                    )
-                                }
-                            }
+
                         }
 
                         Spacer(Modifier.height(10.dp))

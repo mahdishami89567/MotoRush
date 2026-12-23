@@ -19,7 +19,6 @@ import com.example.entities.BikeCustomization
 import com.example.entities.CustomizationCatalog
 import com.example.entities.MotorcycleSpec
 import com.example.game.GameRenderer
-import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -59,12 +58,12 @@ fun BikePreviewCanvas(
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
-        val ppm = (minOf(w / 3.3f, h / 2.25f)).coerceIn(30f, 102f)
+        val ppm = minOf(w / 2.78f, h / (if (pitchDeg < -10f) 2.16f else if (showRider) 1.98f else 1.76f))
         val idleBobPx = if (animateIdle) sin(bobPhase) * 4.5f else 0f
         val suspBob = if (animateIdle) (0.025f + sin(bobPhase) * 0.02f) else 0f
 
         val cx = w * 0.50f
-        val cy = h * 0.68f + idleBobPx
+        val cy = h * (if (pitchDeg < -10f) 0.64f else if (showRider) 0.71f else 0.68f) + idleBobPx
         val native: AndroidCanvas = drawContext.canvas.nativeCanvas
 
         // Perspective foreshortening from inspectYawDeg (-35..+35 deg)
@@ -83,9 +82,9 @@ fun BikePreviewCanvas(
         )
         native.drawOval(
             cx - spec.wheelBaseM * 0.68f * ppm * horizScale,
-            h * 0.79f - 10f,
+            cy + ppm * 0.33f,
             cx + spec.wheelBaseM * 0.68f * ppm * horizScale,
-            h * 0.79f + 14f,
+            cy + ppm * 0.43f,
             shadowPaint,
         )
 
@@ -141,7 +140,7 @@ fun BikePreviewCanvas(
             spec = spec,
             customization = customization,
             riderLean = if (animateIdle) -0.15f + sin(bobPhase) * 0.04f else -0.15f,
-            throttle = if (animateIdle) (0.45f + 0.35f * abs(sin(bobPhase))) else 0.5f,
+            throttle = 0f,
             isCrashed = false,
             rearSusp = suspBob,
             frontSusp = suspBob,

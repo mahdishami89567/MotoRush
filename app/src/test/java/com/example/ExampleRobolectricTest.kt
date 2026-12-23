@@ -97,3 +97,48 @@ class ExampleRobolectricTest {
         composeRule.onNodeWithTag("upgrade_engine").assertIsDisplayed()
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class BikeRenderTest {
+    @Test
+    fun renderCatalogAndCheckCamera() {
+        val catalog = com.example.entities.MotorcycleCatalog.bikes
+        assertEquals(15, catalog.size)
+        val renderer = com.example.game.GameRenderer()
+        val sheet = android.graphics.Bitmap.createBitmap(1200, 1440, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(sheet)
+        canvas.drawColor(0xFF142139.toInt())
+        catalog.forEachIndexed { index, spec ->
+            val bike = com.example.entities.Motorcycle()
+            bike.reset(0f, 0f, spec, com.example.entities.BikeUpgrades())
+            val camera = com.example.game.GameCamera()
+            for ((w,h) in listOf(1080 to 2340, 2340 to 1080, 360 to 640, 800 to 360)) {
+                camera.reset(0f,0f,w,h)
+                for (speed in listOf(0f, 15f, 32f)) {
+                    bike.vx = speed
+                    repeat(90) {
+                        bike.x += speed / 60f
+                        bike.updateWheelWorldPositions()
+                        camera.update(bike,w,h,1f/60f)
+                        val r = bike.spec.wheelRadiusM * camera.pixelsPerMeter
+                        check(camera.toScreenX(bike.rearWheel.worldX,w) > r)
+                        check(camera.toScreenX(bike.frontWheel.worldX,w) < w-r)
+                    }
+                }
+            }
+            canvas.save()
+            canvas.translate((index%3)*400f + 200f,(index/3)*288f + 198f)
+            for (side in listOf(-1f, 1f)) {
+                renderer.drawStyledWheel(canvas,side*spec.wheelBaseM*74f,0f,spec.wheelRadiusM*148f,0f,
+                    0xFFA8B5C9.toInt(),spec.defaultAccentColor,spec.spokeStyle)
+            }
+            renderer.drawMotorcycleBodyAndRider(canvas,148f,spec,bike.customization,0f,0f,false,showRider=index==0)
+            canvas.restore()
+        }
+        java.io.File("build/bikes.png").outputStream().use {
+            check(sheet.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it))
+        }
+    }
+}

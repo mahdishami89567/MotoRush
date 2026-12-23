@@ -1,6 +1,7 @@
 package com.example.entities
 
 enum class BikeStyle {
+    MOTOCROSS, CAFE_RACER, ELECTRIC,
     SUPERBIKE_AERO,
     SUPERCHARGED_H2,
     HYPER_NAKED,
@@ -170,6 +171,39 @@ object MotorcycleCatalog {
             baseAirControl = 76,
             wheelRadiusM = 0.35f,
             wheelBaseM = 1.60f,
+        ),
+        MotorcycleSpec(
+            id = "kavir_450", name = "کویر ۴۵۰",
+            inspiredBy = "طراحی اختصاصی موتوراش", categoryBadge = "کراس",
+            tagline = "سبک و چابک برای پرش و چرخش در هوا", price = 0,
+            style = BikeStyle.MOTOCROSS, spokeStyle = WheelSpokeStyle.MULTI_SPOKE,
+            soundProfile = EngineSoundProfile(57f, 144f, 0.28f, 0.14f),
+            defaultPrimaryColor = 0xFFFF5422.toInt(), defaultAccentColor = 0xFFFFF5DA.toInt(),
+            forkColor = 0xFFE5AB54.toInt(),
+            baseMaxSpeed = 57, baseAcceleration = 72, baseHandling = 72,
+            baseStability = 63, baseAirControl = 88,
+        ),
+        MotorcycleSpec(
+            id = "shahin_800", name = "شاهین ۸۰۰",
+            inspiredBy = "طراحی اختصاصی موتوراش", categoryBadge = "کلاسیک",
+            tagline = "فرمان نرم و تعادل بالا برای فرودهای سخت", price = 160,
+            style = BikeStyle.CAFE_RACER, spokeStyle = WheelSpokeStyle.Y_SPOKE,
+            soundProfile = EngineSoundProfile(68f, 130f, 0.28f, 0.14f),
+            defaultPrimaryColor = 0xFF119F88.toInt(), defaultAccentColor = 0xFFFFCF80.toInt(),
+            forkColor = 0xFFE5AB54.toInt(),
+            baseMaxSpeed = 68, baseAcceleration = 65, baseHandling = 84,
+            baseStability = 86, baseAirControl = 62,
+        ),
+        MotorcycleSpec(
+            id = "azarkhsh_e", name = "آذرخش E",
+            inspiredBy = "طراحی اختصاصی موتوراش", categoryBadge = "برقی",
+            tagline = "شتاب سریع برای رمپ‌های کوتاه", price = 300,
+            style = BikeStyle.ELECTRIC, spokeStyle = WheelSpokeStyle.CARBON_SPLIT,
+            soundProfile = EngineSoundProfile(69f, 180f, 0.28f, 0.14f),
+            defaultPrimaryColor = 0xFF8048FF.toInt(), defaultAccentColor = 0xFF34FBE8.toInt(),
+            forkColor = 0xFFE5AB54.toInt(),
+            baseMaxSpeed = 69, baseAcceleration = 90, baseHandling = 70,
+            baseStability = 69, baseAirControl = 72,
         ),
         MotorcycleSpec(
             id = "zx10r_apex",
@@ -399,6 +433,8 @@ object MotorcycleCatalog {
             baseAirControl = 95,
         ),
     )
+
+    val starterIds = bikes.filter { it.price == 0 }.map { it.id }.toSet()
 
     fun byId(id: String): MotorcycleSpec = bikes.firstOrNull { it.id == id } ?: bikes.first()
 }

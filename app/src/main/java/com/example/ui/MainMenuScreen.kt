@@ -275,7 +275,7 @@ fun MainMenuScreen(
                             animateIdle = true,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(168.dp),
+                                .height(198.dp),
                         )
 
                         // Player Progression Indicator

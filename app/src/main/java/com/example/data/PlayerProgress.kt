@@ -40,7 +40,7 @@ data class GameSettings(
 data class PlayerProgress(
     val coins: Int = 250,
     val selectedBikeId: String = MotorcycleCatalog.bikes.first().id,
-    val unlockedBikeIds: Set<String> = setOf(MotorcycleCatalog.bikes.first().id),
+    val unlockedBikeIds: Set<String> = MotorcycleCatalog.starterIds,
     val bikeUpgrades: Map<String, BikeUpgrades> = emptyMap(),
     val bikeCustomizations: Map<String, BikeCustomization> = emptyMap(),
     val unlockedCustomItems: Set<String> = defaultUnlockedCustomItems(),

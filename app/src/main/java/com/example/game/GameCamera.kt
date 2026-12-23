@@ -19,36 +19,36 @@ class GameCamera {
         private set
 
     fun reset(startX: Float, startY: Float, viewWidthPx: Int, viewHeightPx: Int) {
-        worldX = startX + 4.5f
-        worldY = startY + 2.0f
-        val minDim = minOf(viewWidthPx, viewHeightPx).coerceAtLeast(360)
-        pixelsPerMeter = (minDim / 15.5f).coerceIn(22f, 46f)
+        worldX = startX
+        worldY = startY + 0.48f
+        pixelsPerMeter = scaleFor(viewWidthPx, viewHeightPx)
         shakeIntensity = 0f
         shakeOffsetX = 0f
         shakeOffsetY = 0f
     }
+
+    private fun scaleFor(width: Int, height: Int): Float =
+        minOf(width.coerceAtLeast(1) / 8.5f, height.coerceAtLeast(1) / 6.4f)
 
     fun triggerShake(intensity: Float) {
         shakeIntensity = maxOf(shakeIntensity, intensity.coerceIn(0f, 1.2f))
     }
 
     fun update(bike: Motorcycle, viewWidthPx: Int, viewHeightPx: Int, dt: Float) {
-        val basePpm = (minOf(viewWidthPx, viewHeightPx).coerceAtLeast(360) / 15.5f).coerceIn(22f, 46f)
-        // Dynamic zoom out slightly at high speed or big air jumps so upcoming landings remain visible
-        val speedFactor = (kotlin.math.abs(bike.vx) / 30f).coerceIn(0f, 1f)
-        val airFactor = if (bike.isAirborne) (bike.airTimeSec * 0.45f).coerceIn(0f, 0.35f) else 0f
-        val targetPpm = basePpm * (1f - speedFactor * 0.14f - airFactor * 0.12f)
-        pixelsPerMeter += (targetPpm - pixelsPerMeter) * (4.2f * dt).coerceAtMost(1f)
+        val speed = (kotlin.math.abs(bike.vx) / 28f).coerceIn(0f, 1f)
+        val jump = if (bike.isAirborne) (bike.airTimeSec / 1.2f).coerceIn(0f, 1f) else 0f
+        val base = scaleFor(viewWidthPx, viewHeightPx)
+        val target = base * (1f - 0.22f * speed - 0.10f * jump)
+        pixelsPerMeter += (target - pixelsPerMeter) * (4.2f * dt).coerceIn(0f, 1f)
+        pixelsPerMeter = pixelsPerMeter.coerceIn(base * 0.68f, base)
 
-        // Comfortable look-ahead keeping rider near left-center of screen
-        val lookAheadX = 3.8f + (bike.vx * 0.16f).coerceIn(-1.5f, 5.2f)
-        val targetX = bike.x + lookAheadX
-        val targetY = bike.y + 1.6f + (bike.vy * 0.06f).coerceIn(-1.2f, 2.5f)
-
-        val smoothX = (7.5f * dt).coerceAtMost(1f)
-        val smoothY = (5.2f * dt).coerceAtMost(1f)
-        worldX += (targetX - worldX) * smoothX
-        worldY += (targetY - worldY) * smoothY
+        // Anchor in screen space so portrait phones never lose the rear wheel.
+        val span = viewWidthPx / pixelsPerMeter
+        worldX = bike.x + span * speed * 0.035f
+        val height = viewHeightPx / pixelsPerMeter
+        val targetY = bike.y + (bike.vy * 0.045f).coerceIn(-0.65f, 0.65f)
+        worldY += (targetY - worldY) * (7f * dt).coerceIn(0f, 1f)
+        worldY = worldY.coerceIn(bike.y - height * 0.13f, bike.y + height * 0.07f)
 
         if (shakeIntensity > 0.01f) {
             shakeTime += dt * 55f

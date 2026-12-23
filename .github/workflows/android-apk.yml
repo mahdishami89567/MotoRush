@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        legacy: ['false', 'true']
+        legacy: ['false']
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -38,5 +38,14 @@ jobs:
         with:
           name: MotoRush-unsigned-legacy-${{ matrix.legacy }}
           path: app/build/outputs/apk/release/*unsigned.apk
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Check camera and render motorcycle previews
+        run: ./gradlew --no-daemon :app:testReleaseUnitTest -PlocalSigning=true --tests com.example.BikeRenderTest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bike-preview
+          path: app/build/bikes.png
           if-no-files-found: error
           retention-days: 3

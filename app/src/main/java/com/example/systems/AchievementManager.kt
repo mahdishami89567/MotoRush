@@ -80,9 +80,9 @@ object AchievementManager {
         AchievementDef(
             id = "full_collection",
             title = "گاراژ رؤیایی",
-            description = "هر ۱۲ موتور را باز کن",
+            description = "همهٔ موتورها را باز کن",
             rewardCoins = 1000,
-            targetValue = 12,
+            targetValue = com.example.entities.MotorcycleCatalog.bikes.size,
             progressSelector = { it.unlockedBikeIds.size },
         ),
         AchievementDef(

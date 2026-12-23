@@ -415,7 +415,7 @@ class MotoRushViewModel(application: Application) : AndroidViewModel(application
     fun shareProfileChallenge(context: Context) {
         val p = progress.value
         val text = "موتوراش، سطح ${p.playerLevel()} (${p.playerRankTitle()}) با ${p.totalStars()} از ۹۰ ستاره. " +
-            "رکوردم ${p.highestScore} امتیازه و ${p.unlockedBikeIds.size} موتور از ۱۲ موتور دارم! می‌تونی رکوردم رو بزنی؟"
+            "رکوردم ${p.highestScore} امتیازه و ${p.unlockedBikeIds.size} موتور از ${MotorcycleCatalog.bikes.size} موتور دارم! می‌تونی رکوردم رو بزنی؟"
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_SUBJECT, "چالش موتوراش")

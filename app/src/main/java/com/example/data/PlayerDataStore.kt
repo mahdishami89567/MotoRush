@@ -152,7 +152,7 @@ class PlayerDataStore(private val context: Context) {
                 }
                 val validIds = MotorcycleCatalog.bikes.map { it.id }.toSet()
                 unlockedBikes.retainAll(validIds)
-                if (unlockedBikes.isEmpty()) unlockedBikes.add(MotorcycleCatalog.bikes.first().id)
+                unlockedBikes.addAll(MotorcycleCatalog.starterIds)
 
                 val selectedRaw = root.optString("selectedBikeId", MotorcycleCatalog.bikes.first().id)
                 val selectedBike = if (selectedRaw in validIds) selectedRaw else MotorcycleCatalog.bikes.first().id

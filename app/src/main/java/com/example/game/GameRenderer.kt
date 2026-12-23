@@ -44,7 +44,6 @@ class GameRenderer {
     private val terrainPath = Path()
     private val terrainTopPath = Path()
     private val parallaxPath = Path()
-    private val bikePath = Path()
     private val rectF = RectF()
 
     private var cachedSkyEnvId: String? = null
@@ -644,6 +643,16 @@ class GameRenderer {
             }
         }
 
+        strokePaint.strokeWidth = radiusPx * 0.035f
+        strokePaint.color = accentColor
+        canvas.drawCircle(cx, cy, radiusPx * 0.74f, strokePaint)
+        strokePaint.color = 0xFFB4C7DB.toInt()
+        canvas.drawCircle(cx, cy, radiusPx * 0.97f, strokePaint)
+        fillPaint.color = 0xFF101722.toInt()
+        for (i in 0..9) {
+            val a = spinRad + i * 0.6283185f
+            canvas.drawCircle(cx + cos(a) * radiusPx * 0.4f, cy + sin(a) * radiusPx * 0.4f, radiusPx * 0.034f, fillPaint)
+        }
         // Hub & brake caliper
         fillPaint.color = accentColor
         canvas.drawCircle(cx, cy, radiusPx * 0.18f, fillPaint)
@@ -661,192 +670,191 @@ class GameRenderer {
         frontSusp: Float = 0f,
         showRider: Boolean = true,
     ) {
-        val halfBase = spec.wheelBaseM * 0.5f * ppm
         val bodyColor = customization.bodyColor ?: spec.defaultPrimaryColor
         val skin = CustomizationCatalog.skinById(customization.skinId)
         val outfit = CustomizationCatalog.outfitById(customization.outfitId)
         val helmet = CustomizationCatalog.helmetById(customization.helmetId)
         val speedFx = CustomizationCatalog.speedEffectById(customization.speedEffectId)
 
-        // Swingarm & inverted anodized front forks
-        strokePaint.color = 0xFF64748B.toInt()
-        strokePaint.strokeWidth = (ppm * 0.13f).coerceAtLeast(3.2f)
-        canvas.drawLine(-halfBase, -rearSusp * ppm, -0.14f * ppm, -0.32f * ppm, strokePaint)
-
-        strokePaint.color = spec.forkColor
-        strokePaint.strokeWidth = (ppm * 0.11f).coerceAtLeast(3.0f)
-        canvas.drawLine(halfBase, -frontSusp * ppm, 0.36f * ppm, -0.78f * ppm, strokePaint)
-
-        // Exhaust flame matching SpeedEffectStyle
-        if (throttle > 0.30f && !isCrashed) {
-            val flameLen = (0.34f + throttle * 0.54f) * ppm
-            fillPaint.color = speedFx.colorHex
-            bikePath.reset()
-            bikePath.moveTo(-0.80f * ppm, -0.26f * ppm)
-            bikePath.lineTo(-0.80f * ppm - flameLen, -0.19f * ppm)
-            bikePath.lineTo(-0.80f * ppm, -0.11f * ppm)
-            bikePath.close()
-            canvas.drawPath(bikePath, fillPaint)
+        // Design space: 100 units per metre. The hubs follow the physics suspension.
+        canvas.save()
+        canvas.scale(ppm / 100f, ppm / 100f)
+        val axle = spec.wheelBaseM * 50f
+        val ry = -rearSusp * 100f
+        val fy = -frontSusp * 100f
+        val ink = 0xFF090F1B.toInt()
+        val steel = 0xFF8092A9.toInt()
+        val chrome = 0xFFE0EDF5.toInt()
+        val accent = if (skin == BodySkinStyle.GOLD_APEX) 0xFFFFCF46.toInt() else spec.defaultAccentColor
+        val paint = if (skin == BodySkinStyle.CARBON_WEAVE) 0xFF273446.toInt() else bodyColor
+        val cross = spec.style == BikeStyle.MOTOCROSS
+        val electric = spec.style == BikeStyle.ELECTRIC
+        fun panel(d: String, color: Int, edge: Float = 0f) {
+            val shape = outlines.getOrPut(d) { androidx.core.graphics.PathParser.createPathFromPathData(d)!! }
+            if (edge > 0f) {
+                strokePaint.color = ink
+                strokePaint.strokeWidth = edge
+                canvas.drawPath(shape, strokePaint)
+            }
+            fillPaint.color = color
+            canvas.drawPath(shape, fillPaint)
+        }
+        fun rod(x: Float, y: Float, u: Float, v: Float, width: Float, color: Int) {
+            strokePaint.strokeWidth = width
+            strokePaint.color = color
+            canvas.drawLine(x, y, u, v, strokePaint)
+        }
+        fun disc(x: Float, y: Float, r: Float, color: Int) {
+            fillPaint.color = color
+            canvas.drawCircle(x, y, r, fillPaint)
         }
 
-        // Titanium Exhaust pipe(s)
-        strokePaint.color = 0xFF94A3B8.toInt()
-        strokePaint.strokeWidth = (ppm * 0.11f).coerceAtLeast(3f)
-        canvas.drawLine(-0.10f * ppm, -0.16f * ppm, -0.80f * ppm, -0.26f * ppm, strokePaint)
-        if (spec.hasTwinExhaust) {
-            canvas.drawLine(-0.14f * ppm, -0.24f * ppm, -0.76f * ppm, -0.36f * ppm, strokePaint)
-        }
-
-        // Engine block & radiator shroud
-        fillPaint.color = 0xFF1E293B.toInt()
-        rectF.set(-0.26f * ppm, -0.40f * ppm, 0.28f * ppm, -0.05f * ppm)
-        canvas.drawRoundRect(rectF, 4f, 4f, fillPaint)
-
-        // Optional exposed Trellis Frame (Super Duke, Streetfighter, Ninja H2)
-        if (spec.hasTrellisFrame) {
-            strokePaint.color = if (spec.style == BikeStyle.SUPERCHARGED_H2) 0xFF22C55E.toInt() else bodyColor
-            strokePaint.strokeWidth = (ppm * 0.06f).coerceAtLeast(2f)
-            canvas.drawLine(-0.34f * ppm, -0.46f * ppm, 0.24f * ppm, -0.60f * ppm, strokePaint)
-            canvas.drawLine(-0.14f * ppm, -0.28f * ppm, 0.24f * ppm, -0.60f * ppm, strokePaint)
-            canvas.drawLine(-0.34f * ppm, -0.46f * ppm, -0.04f * ppm, -0.26f * ppm, strokePaint)
-        }
-
-        // Fairing silhouette by BikeStyle
-        fillPaint.color = if (skin == BodySkinStyle.CARBON_WEAVE) 0xFF111827.toInt() else bodyColor
-        bikePath.reset()
-        when (spec.style) {
-            BikeStyle.HYPER_NAKED, BikeStyle.TRELLIS_BEAST -> {
-                // Aggressive muscular streetfighter tank + minimal tail
-                bikePath.moveTo(-0.74f * ppm, -0.58f * ppm)
-                bikePath.lineTo(-0.22f * ppm, -0.52f * ppm)
-                bikePath.lineTo(0.08f * ppm, -0.72f * ppm)
-                bikePath.lineTo(0.46f * ppm, -0.68f * ppm)
-                bikePath.lineTo(0.62f * ppm, -0.48f * ppm)
-                bikePath.lineTo(0.28f * ppm, -0.34f * ppm)
-                bikePath.lineTo(-0.46f * ppm, -0.36f * ppm)
-            }
-            BikeStyle.HYPERSPORT_HAYABUSA -> {
-                // Sleek long aerodynamic falcon nose & tail hump
-                bikePath.moveTo(-0.84f * ppm, -0.50f * ppm)
-                bikePath.lineTo(-0.15f * ppm, -0.58f * ppm)
-                bikePath.lineTo(0.22f * ppm, -0.74f * ppm)
-                bikePath.lineTo(0.92f * ppm, -0.42f * ppm)
-                bikePath.lineTo(0.44f * ppm, -0.20f * ppm)
-                bikePath.lineTo(-0.56f * ppm, -0.26f * ppm)
-            }
-            BikeStyle.SUPERCHARGED_H2, BikeStyle.M_CARBON_GP -> {
-                // Sharp sculpted carbon-race aero fairing
-                bikePath.moveTo(-0.80f * ppm, -0.56f * ppm)
-                bikePath.lineTo(-0.18f * ppm, -0.54f * ppm)
-                bikePath.lineTo(0.18f * ppm, -0.75f * ppm)
-                bikePath.lineTo(0.86f * ppm, -0.48f * ppm)
-                bikePath.lineTo(0.42f * ppm, -0.20f * ppm)
-                bikePath.lineTo(-0.52f * ppm, -0.28f * ppm)
-            }
-            else -> {
-                // Superbike Aero / Italian V4 / WSBK Race
-                bikePath.moveTo(-0.78f * ppm, -0.54f * ppm)
-                bikePath.lineTo(-0.16f * ppm, -0.54f * ppm)
-                bikePath.lineTo(0.22f * ppm, -0.74f * ppm)
-                bikePath.lineTo(0.84f * ppm, -0.46f * ppm)
-                bikePath.lineTo(0.38f * ppm, -0.20f * ppm)
-                bikePath.lineTo(-0.50f * ppm, -0.28f * ppm)
-            }
-        }
-        bikePath.close()
-        canvas.drawPath(bikePath, fillPaint)
-
-        // Skin overlays (Stripes, Carbon weave lines, Cyber camo, Gold Apex)
-        when (skin) {
-            BodySkinStyle.FACTORY -> {
-                strokePaint.color = spec.defaultAccentColor
-                strokePaint.strokeWidth = (ppm * 0.065f).coerceAtLeast(2f)
-                canvas.drawLine(-0.44f * ppm, -0.44f * ppm, 0.48f * ppm, -0.56f * ppm, strokePaint)
-            }
-            BodySkinStyle.RACING_STRIPES -> {
-                strokePaint.color = 0xFFF8FAFC.toInt()
-                strokePaint.strokeWidth = (ppm * 0.075f).coerceAtLeast(2.2f)
-                canvas.drawLine(-0.52f * ppm, -0.46f * ppm, 0.62f * ppm, -0.52f * ppm, strokePaint)
-                strokePaint.color = spec.defaultAccentColor
-                canvas.drawLine(-0.46f * ppm, -0.36f * ppm, 0.56f * ppm, -0.42f * ppm, strokePaint)
-            }
-            BodySkinStyle.CARBON_WEAVE -> {
-                strokePaint.color = bodyColor
-                strokePaint.strokeWidth = (ppm * 0.06f).coerceAtLeast(2f)
-                canvas.drawPath(bikePath, strokePaint)
-            }
-            BodySkinStyle.CYBER_CAMO -> {
-                fillPaint.color = 0xFF00E5FF.toInt()
-                canvas.drawRect(-0.22f * ppm, -0.54f * ppm, 0.06f * ppm, -0.42f * ppm, fillPaint)
-                fillPaint.color = 0xFFEC4899.toInt()
-                canvas.drawRect(0.20f * ppm, -0.60f * ppm, 0.44f * ppm, -0.46f * ppm, fillPaint)
-            }
-            BodySkinStyle.GOLD_APEX -> {
-                strokePaint.color = 0xFFFFD13B.toInt()
-                strokePaint.strokeWidth = (ppm * 0.07f).coerceAtLeast(2.2f)
-                canvas.drawPath(bikePath, strokePaint)
-            }
-        }
-
-        // Aero winglets
-        if (spec.hasAeroWinglets) {
-            fillPaint.color = spec.defaultAccentColor
-            bikePath.reset()
-            bikePath.moveTo(0.42f * ppm, -0.52f * ppm)
-            bikePath.lineTo(0.70f * ppm, -0.60f * ppm)
-            bikePath.lineTo(0.56f * ppm, -0.44f * ppm)
-            bikePath.close()
-            canvas.drawPath(bikePath, fillPaint)
-        }
-
-        // LED Headlight & Windscreen
-        fillPaint.color = 0xFFE0F2FE.toInt()
-        canvas.drawCircle(0.76f * ppm, -0.48f * ppm, 0.08f * ppm, fillPaint)
-        strokePaint.color = 0xFF94A3B8.toInt()
-        strokePaint.strokeWidth = (ppm * 0.06f).coerceAtLeast(2f)
-        canvas.drawLine(0.38f * ppm, -0.74f * ppm, 0.58f * ppm, -0.84f * ppm, strokePaint)
-
-        // Clip-on Handlebars & Seat
-        strokePaint.color = 0xFFE2E8F0.toInt()
-        strokePaint.strokeWidth = (ppm * 0.065f).coerceAtLeast(2f)
-        canvas.drawLine(0.30f * ppm, -0.72f * ppm, 0.22f * ppm, -0.90f * ppm, strokePaint)
-        fillPaint.color = 0xFF090D16.toInt()
-        rectF.set(-0.46f * ppm, -0.57f * ppm, 0.06f * ppm, -0.46f * ppm)
-        canvas.drawRoundRect(rectF, 4f, 4f, fillPaint)
-
-        // Rider with customizable Outfit & Helmet
-        if (showRider && !isCrashed) {
+        // Braced swingarm, chain, stanchions and lower fork tubes.
+        rod(-axle, ry, -16f, -23f, 13f, ink)
+        rod(-axle, ry, -16f, -23f, 8f, steel)
+        rod(-axle, ry + 6f, -18f, -8f, 3f, ink)
+        rod(-axle, ry + 6f, -18f, -8f, 1f, chrome)
+        rod(axle, fy, 40f, -78f, 12f, ink)
+        rod(axle, fy, 40f, -78f, 7f, chrome)
+        rod(61f, -38f, 40f, -78f, 9f, spec.forkColor)
+        rod(63f, -39f, 43f, -78f, 2f, 0x90FFFFFF.toInt())
+        disc(axle, fy, 4f, ink)
+        disc(-axle, ry, 4f, ink)
+        disc(axle, fy, 2f, chrome)
+        disc(-axle, ry, 2f, chrome)
+        if (!cross) {
             canvas.save()
-            canvas.translate(-0.18f * ppm, -0.53f * ppm)
-            canvas.rotate(Math.toDegrees(riderLean.toDouble()).toFloat())
-
-            // Racing pants & boots
-            strokePaint.color = outfit.colorInt
-            strokePaint.strokeWidth = (ppm * 0.14f).coerceAtLeast(3.5f)
-            canvas.drawLine(0f, 0f, 0.14f * ppm, 0.28f * ppm, strokePaint)
-
-            // Racing jacket torso + accent stripe
-            strokePaint.color = outfit.colorInt
-            strokePaint.strokeWidth = (ppm * 0.18f).coerceAtLeast(4.5f)
-            canvas.drawLine(0f, 0f, 0.20f * ppm, -0.35f * ppm, strokePaint)
-            strokePaint.color = outfit.secondaryColorInt
-            strokePaint.strokeWidth = (ppm * 0.06f).coerceAtLeast(2f)
-            canvas.drawLine(0.03f * ppm, -0.04f * ppm, 0.18f * ppm, -0.32f * ppm, strokePaint)
-
-            // Arm gripping handlebar
-            strokePaint.color = outfit.secondaryColorInt
-            strokePaint.strokeWidth = (ppm * 0.10f).coerceAtLeast(2.8f)
-            canvas.drawLine(0.18f * ppm, -0.29f * ppm, 0.42f * ppm, -0.34f * ppm, strokePaint)
-
-            // Custom Helmet & Tinted Visor
-            val hx = 0.24f * ppm
-            val hy = -0.51f * ppm
-            fillPaint.color = helmet.colorInt
-            canvas.drawCircle(hx, hy, 0.19f * ppm, fillPaint)
-            fillPaint.color = helmet.secondaryColorInt
-            rectF.set(hx + 0.02f * ppm, hy - 0.08f * ppm, hx + 0.19f * ppm, hy + 0.04f * ppm)
-            canvas.drawRoundRect(rectF, 3f, 3f, fillPaint)
+            canvas.translate(axle - 83f, fy)
+            panel("M45 -17 Q65 -62 110 -32 Q74 -39 58 -14 Z", paint, 3f)
+            panel("M54 -27 Q78 -49 102 -34 Q80 -41 54 -27", 0x77FFFFFF)
             canvas.restore()
         }
+        panel("M-46 -47 L26 -63 43 -44 30 -1 16 9 -23 5 -33 -23 Z", 0xFF253042.toInt(), 5f)
+        for (i in 0..4) rod(5f, -35f + i * 5f, 28f, -35f + i * 5f, 2f, steel)
+        disc(-6f,-15f,18f,ink)
+        disc(-6f,-15f,15f,steel)
+        disc(-6f,-15f,13f,0xFF384A60.toInt())
+        disc(-6f,-15f,7f,ink)
+        disc(-6f,-15f,4f,chrome)
+        if (spec.hasTrellisFrame || cross) {
+            rod(-45f,-48f,-16f,-17f,5f,accent)
+            rod(-16f,-17f,31f,-55f,5f,accent)
+            rod(-16f,-17f,-8f,-53f,4f,accent)
+        }
+        if (!electric) {
+            panel("M24 -26 Q50 8 15 11 L-32 6 -76 -11 -71 -21 -25 -3 Q47 12 20 -22 Z", steel, 3f)
+            panel("M-81 -31 L-37 -15 -30 -4 -43 -2 -82 -17 Z", ink, 3f)
+            panel("M-78 -29 L-39 -14 -34 -8 -77 -20 Z", chrome)
+            if (spec.hasTwinExhaust) rod(-74f,-36f,-39f,-24f,7f,steel)
+        }
+        if (throttle > 0.30f && !isCrashed) {
+            canvas.save()
+            canvas.translate(-81f, if (electric) -48f else -24f)
+            canvas.scale(throttle, 1f)
+            panel("M0 -5 L-56 -12 -36 -5 -64 -4 -8 4 0 3Z",speedFx.colorHex)
+            panel("M0 -3 L-35 -7 0 2Z",chrome)
+            canvas.restore()
+        }
+        // Separate tail, fuel tank and nose profiles for each chassis family.
+        when (spec.style) {
+            BikeStyle.MOTOCROSS -> {
+                panel("M-113 -63 L-55 -58 2 -61 44 -75 38 -37 6 -29 -14 -42 -62 -41 Z",paint,4f)
+                panel("M-74 -53 L-20 -51 -34 -28 -60 -33 Z",accent,3f)
+                panel("M-53 -49 L-39 -48 -42 -44 -53 -34 -56 -35 -47 -45 -54 -45 Z",ink)
+                panel("M42 -58 Q79 -73 116 -55 L65 -54 48 -46Z",paint,3f)
+                panel("M36 -84 L61 -83 68 -58 48 -58 Z",accent,4f)
+                panel("M-4 -57 L41 -71 28 -28 19 -45Z",accent)
+            }
+            BikeStyle.CAFE_RACER -> {
+                panel("M-97 -48 Q-94 -71 -60 -63 L-30 -54 10 -53 6 -41 -78 -43 Z",paint,4f)
+                panel("M-21 -53 Q-6 -90 31 -78 Q52 -69 35 -47 Q24 -37 -11 -43 Z",paint,4f)
+                panel("M-13 -60 Q3 -83 32 -74 L35 -70 Q9 -76 -13 -60",0x77FFFFFF)
+                panel("M-71 -43 L-26 -45 -37 -20 -57 -23 Z",accent,3f)
+                disc(59f,-65f,16f,ink)
+                disc(61f,-65f,13f,accent)
+                disc(64f,-65f,10f,0xFFFFF8D8.toInt())
+                rod(29f,-79f,37f,-97f,3f,steel)
+                disc(37f,-98f,6f,ink)
+            }
+            BikeStyle.ELECTRIC -> {
+                panel("M-100 -64 L-21 -56 10 -80 53 -78 92 -58 51 -46 33 8 -19 8 -51 -37 Z",paint,5f)
+                panel("M-34 -43 L47 -55 26 1 -12 1 Z",ink)
+                panel("M-27 -39 L38 -48 22 -6 -9 -6 Z",0xFF304968.toInt())
+                panel("M14 -43 L-6 -21 6 -21 0 -7 23 -31 11 -31Z",accent)
+                panel("M-94 -61 L-25 -53 -36 -46Z M35 -68 L87 -58 52 -54Z",accent)
+                panel("M37 -79 L22 -99 76 -72 85 -62Z",0xFF264365.toInt(),3f)
+                rod(62f,-59f,84f,-58f,3f,chrome)
+            }
+            BikeStyle.HYPER_NAKED, BikeStyle.TRELLIS_BEAST -> {
+                panel("M-95 -70 L-26 -55 -8 -44 -47 -37 -77 -48 Z",paint,4f)
+                panel("M-27 -51 Q-4 -90 29 -77 L48 -59 31 -27 19 -42 -7 -37 Z",paint,4f)
+                panel("M-13 -61 Q5 -81 28 -73 L38 -63 11 -68 Z",0x77FFFFFF)
+                panel("M0 -51 L46 -63 27 -26 26 -49 Z",accent)
+                panel("M38 -81 L74 -69 66 -44 49 -52 Z",paint,4f)
+                panel("M49 -69 L72 -66 66 -54 Z",chrome)
+                panel("M-21 1 L36 -4 26 12 -5 10Z",paint,3f)
+            }
+            else -> {
+                panel("M-97 -72 L-36 -59 -7 -55 -30 -38 -63 -46Z",paint,4f)
+                panel("M-17 -54 Q2 -89 37 -73 L55 -47 31 -23 -8 -37Z",paint,4f)
+                panel("M34 -70 L22 -94 Q56 -92 85 -62Z",0xFF345874.toInt(),4f)
+                panel("M29 -91 Q54 -89 77 -68 L61 -75Z",chrome)
+                val shell = when (spec.style) {
+                    BikeStyle.HYPERSPORT_HAYABUSA -> "M-37 -42 Q16 -105 100 -54 Q53 -49 38 -5 Q27 25 -27 8 L-39 -8 -4 -14Z"
+                    BikeStyle.SUPERCHARGED_H2, BikeStyle.M_CARBON_GP -> "M-35 -43 L40 -76 100 -54 51 -43 34 9 -25 12 -41 -3 0 -9Z"
+                    else -> "M-30 -43 L47 -72 Q69 -70 95 -52 L54 -44 30 10 -24 9 -38 -5 2 -11Z"
+                }
+                panel(shell,paint,4f)
+                panel("M-12 -43 L55 -63 23 -33 32 -29 -14 -8 4 -30Z",accent)
+                panel("M8 -41 L42 -54 28 -40 5 -32 Z M-23 4 L34 -17 27 6 Z",ink)
+                panel("M55 -63 L87 -53 69 -52Z",chrome)
+                if (spec.hasAeroWinglets) panel("M42 -54 L76 -49 36 -39Z",accent,3f)
+            }
+        }
+        panel("M-73 -55 L-54 -61 -20 -56 -5 -61 -12 -49 -53 -49 Z",ink)
+        rod(-55f,-58f,-25f,-54f,2f,steel)
+        rod(-86f,if(cross) -55f else -60f,-76f,-56f,4f,0xFFFF3855.toInt())
+        when (skin) {
+            BodySkinStyle.RACING_STRIPES -> panel("M0 -66 L7 -68 24 -42 16 -41Z M11 -69 L15 -70 31 -45 27 -44Z",chrome)
+            BodySkinStyle.CARBON_WEAVE -> for (i in 0..4) rod(i*5f,-63f,i*5f+6,-51f,2f,bodyColor)
+            BodySkinStyle.CYBER_CAMO -> panel("M-7 -61 H13 V-54 H21 V-45 H7 V-52 H-7 Z",0xFFFF3789.toInt())
+            BodySkinStyle.GOLD_APEX -> rod(-8f,-54f,32f,-64f,4f,accent)
+            else -> Unit
+        }
+        rod(41f,-71f,26f,-88f,5f,steel)
+        rod(21f,-88f,31f,-88f,5f,ink)
+        if (showRider && !isCrashed) {
+            val suit = outfit.colorInt
+            val trim = outfit.secondaryColorInt
+            // Feet remain on the pegs and hands on the grips during lean.
+            panel("M-36 -54 Q-18 -62 9 -37 L5 -27 -25 -10 -32 -18 -11 -33 -37 -41 Z",suit,4f)
+            panel("M-30 -23 L-18 -16 -12 -10 -13 -6 -36 -6 Z",ink,3f)
+            rod(-32f,-11f,-18f,-9f,3f,chrome)
+            disc(1f,-34f,6f,trim)
+            canvas.save()
+            canvas.translate(-26f,-55f)
+            val lean = riderLean.coerceIn(-0.34f,0.34f)
+            canvas.rotate(lean * 57.29578f)
+            panel("M-11 0 Q-10 -25 9 -42 Q22 -53 33 -39 Q36 -29 17 -16 L9 1Z",suit,5f)
+            panel("M-8 -7 Q-5 -29 16 -42 L22 -37 6 -18 3 -8Z",trim)
+            panel("M-7 -17 L11 -14 9 -9 -9 -12Z",chrome)
+            panel("M12 -51 Q8 -70 28 -72 Q48 -74 50 -53 L47 -37 31 -36 17 -40 Z",helmet.colorInt,4f)
+            panel("M15 -57 Q20 -71 37 -67 L28 -61 Z",0x88FFFFFF.toInt())
+            panel("M24 -56 L51 -58 49 -45 35 -45Z",ink,2f)
+            panel("M28 -55 L49 -56 47 -52 34 -50Z",helmet.secondaryColorInt)
+            disc(23f,-51f,3f,steel)
+            canvas.restore()
+            val sx = -26f + 22f*cos(lean) + 35f*sin(lean)
+            val sy = -55f + 22f*sin(lean) - 35f*cos(lean)
+            rod(sx,sy,7f,-73f,15f,ink)
+            rod(sx,sy,7f,-73f,11f,suit)
+            rod(7f,-73f,26f,-88f,12f,ink)
+            rod(7f,-73f,24f,-86f,8f,trim)
+            disc(26f,-88f,6f,ink)
+            disc(sx,sy,5f,trim)
+        }
+        canvas.restore()
     }
+
+    private val outlines = HashMap<String, Path>()
 }
