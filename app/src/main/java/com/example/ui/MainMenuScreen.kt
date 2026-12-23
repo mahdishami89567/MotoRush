@@ -55,7 +55,7 @@ fun MainMenuScreen(
     var secret by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf("") }
     fun close() {
-        if(pane=="دونفره") club?.stopMatch()
+        if(pane=="دونفره" || pane=="درگ آنلاین") { club?.stopMatch();club?.leaveRace() }
         pane=""
         code=""
         secret=false
@@ -77,7 +77,7 @@ fun MainMenuScreen(
             Text("موتوراش",style=MaterialTheme.typography.displayMedium,color=TextPrimary)
             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Brush.radialGradient(
                 listOf(Color(bike.defaultAccentColor).copy(alpha=0.22f),Color.Transparent))).clickable(onClick=onGarageClick)) {
-                BikePreviewCanvas(bike,progress.customizationFor(bike.id),Modifier.fillMaxWidth().height(207.dp))
+                BikePreviewCanvas(bike,progress.customizationFor(bike.id),Modifier.fillMaxWidth().height(235.dp))
             }
             Text(bike.name,style=MaterialTheme.typography.titleMedium,color=TextSecondary)
             Button(onClick={onPlayClick(progress.highestUnlockedLevel)},modifier=Modifier.fillMaxWidth().height(60.dp).testTag("play_button"),
@@ -91,7 +91,7 @@ fun MainMenuScreen(
             }
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly) {
                 TextButton(onClick={pane="جایزه‌ها"},modifier=Modifier.testTag("daily_rewards_button")) {
-                    Text(if(progress.wheelDay!=RewardManager.currentEpochDay()) "جایزهٔ امروز ●" else "جایزه‌ها",color=TrophyGold)
+                    Text(if(progress.wheelDay<RewardManager.currentEpochDay()) "جایزهٔ امروز ●" else "جایزه‌ها",color=TrophyGold)
                 }
                 TextButton(onClick={pane="باشگاه آنلاین";club?.notice=""}){Text("باشگاه آنلاین",color=CyberCyan)}
             }
@@ -135,13 +135,13 @@ fun MainMenuScreen(
                 }
                 "باشگاه آنلاین" -> if(club!=null) {
                     Text("برای بازی آنلاین اینترنت لازم است. در جام هفتگی نام نمایشی و امتیازت عمومی می‌شود.",color=TextSecondary)
-                    Button({pane="دونفره";club.notice=""}){Text("رقابت با دوست")}
+                    Button({pane="درگ آنلاین";club.notice=""},modifier=Modifier.fillMaxWidth()){Text("رقابت آنلاین • ۲ یا ۴ نفره")}
                     OutlinedButton({pane="جام هفته";club.cloud("board",progress)}){Text("جام هفته و رتبه‌بندی",color=CyberCyan)}
                     TextButton({pane="ذخیرهٔ ابری";club.notice=""}){Text("ذخیره و بازیابی",color=TextPrimary)}
                 }
                 "جام هفته" -> if(club!=null) {
-                    Text("اولین پایان هر هفته ۲۰۰ سکه جایزه دارد.",color=TrophyGold)
-                    Button({close();onRide(Ride.CUP,31)}){Text("مسابقه و ثبت رکورد")}
+                    Text("رکوردهای هفته از نتیجهٔ مسابقه آنلاین ثبت می‌شوند.",color=TextSecondary)
+                    Button({pane="درگ آنلاین";club.notice=""}){Text("ورود به مسابقه")}
                     Text(club.ranking,color=TextPrimary)
                 }
                 "دونفره" -> if(club!=null) {
@@ -153,6 +153,9 @@ fun MainMenuScreen(
                         OutlinedButton({club.connect(code,::launchRace)},enabled=code.length==8){Text("ورود به اتاق",color=CyberCyan)}
                     }
                 }
+                "درگ آنلاین" -> if(club!=null) {
+                    OnlineDragPanel(club,progress.riderName)
+                }
                 "ذخیرهٔ ابری" -> if(club!=null) {
                     Text("نسخهٔ پشتیبان شامل تنظیمات و پیشرفت بازی است. هرکس کد را داشته باشد به ذخیره‌ات دسترسی دارد.",color=TextSecondary)
                     TextButton({secret=!secret}) {Text(if(secret)"پنهان کردن کد" else "نمایش کد خصوصی")}
@@ -162,7 +165,7 @@ fun MainMenuScreen(
                     OutlinedButton({confirm="restore"},enabled=code.length==32 && !club.busy){Text("بازیابی",color=CyberCyan)}
                     TextButton({confirm="delete"},enabled=!club.busy){Text("حذف داده‌های آنلاین")}
                     if(confirm.isNotEmpty()) {
-                        Text(if(confirm=="restore") "پیشرفت فعلی جایگزین شود؟" else "ذخیرهٔ ابری و رکوردهای آنلاین حذف شوند؟",color=TrophyGold)
+                        Text(if(confirm=="restore") "پیشرفت ذخیره‌شده با پیشرفت فعلی ادغام شود؟" else "ذخیرهٔ ابری و رکوردهای آنلاین حذف شوند؟",color=TrophyGold)
                         Button({club.cloud(confirm,progress,code);confirm=""}){Text("تأیید")}
                     }
                 }
@@ -191,7 +194,7 @@ private fun PrizeWheel(p:PlayerProgress,credit:(Boolean,Int)->Unit) {
         }
         drawCircle(TrophyGold,size.width*0.07f)
     }
-    val ready=p.wheelDay!=RewardManager.currentEpochDay()
+    val ready=p.wheelDay<RewardManager.currentEpochDay()
     Button(onClick={scope.launch {
         val choice=prizes.indices.random()
         turn.animateTo(1440f-60*choice,tween(2200,easing=FastOutSlowInEasing))

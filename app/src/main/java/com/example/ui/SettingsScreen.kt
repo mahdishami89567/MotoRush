@@ -232,7 +232,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showResetDialog = false },
             title = { Text("پیشرفت بازی پاک شود؟") },
-            text = { Text("همهٔ مراحل بازشده، سکه‌ها، موتورها، ارتقاها و آمار پاک می‌شوند. این کار برگشت‌پذیر نیست.") },
+            text = { Text("مراحل و رکوردهای داستانی از ابتدا شروع می‌شوند. سکه‌ها، موتورهای خریداری‌شده و ارتقاها باقی می‌مانند.") },
             confirmButton = {
                 TextButton(
                     onClick = {

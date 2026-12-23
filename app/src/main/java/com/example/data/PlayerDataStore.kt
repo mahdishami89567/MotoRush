@@ -53,8 +53,8 @@ class PlayerDataStore(private val context: Context) {
 
     suspend fun resetAllProgress() {
         context.motoRushDataStore.edit { prefs ->
-            val currentSettings = prefs[progressKey]?.let { decodeProgress(it).settings } ?: GameSettings()
-            prefs[progressKey] = encodeProgress(PlayerProgress(settings = currentSettings))
+            val current = prefs[progressKey]?.let { decodeProgress(it) } ?: PlayerProgress()
+            prefs[progressKey] = encodeProgress(current.copy(highestUnlockedLevel=1,levelRecords=emptyMap(),tutorialCompleted=false))
         }
     }
 
@@ -176,7 +176,7 @@ class PlayerDataStore(private val context: Context) {
                 unlockedBikes.addAll(MotorcycleCatalog.starterIds)
 
                 val selectedRaw = root.optString("selectedBikeId", MotorcycleCatalog.bikes.first().id)
-                val selectedBike = if (selectedRaw in validIds) selectedRaw else MotorcycleCatalog.bikes.first().id
+                val selectedBike = if (selectedRaw in unlockedBikes) selectedRaw else MotorcycleCatalog.bikes.first().id
 
                 val upgrades = mutableMapOf<String, BikeUpgrades>()
                 val upObj = root.optJSONObject("bikeUpgrades")
@@ -186,11 +186,11 @@ class PlayerDataStore(private val context: Context) {
                         val k = keys.next()
                         val o = upObj.getJSONObject(k)
                         upgrades[k] = BikeUpgrades(
-                            engine = o.optInt("engine", 0),
-                            acceleration = o.optInt("acceleration", 0),
-                            brakes = o.optInt("brakes", 0),
-                            suspension = o.optInt("suspension", 0),
-                            airControl = o.optInt("airControl", 0),
+                            engine = o.optInt("engine", 0).coerceIn(0,BikeUpgrades.MAX_UPGRADE_LEVEL),
+                            acceleration = o.optInt("acceleration", 0).coerceIn(0,BikeUpgrades.MAX_UPGRADE_LEVEL),
+                            brakes = o.optInt("brakes", 0).coerceIn(0,BikeUpgrades.MAX_UPGRADE_LEVEL),
+                            suspension = o.optInt("suspension", 0).coerceIn(0,BikeUpgrades.MAX_UPGRADE_LEVEL),
+                            airControl = o.optInt("airControl", 0).coerceIn(0,BikeUpgrades.MAX_UPGRADE_LEVEL),
                         )
                     }
                 }
@@ -279,7 +279,7 @@ class PlayerDataStore(private val context: Context) {
                     wheelDay = root.optLong("wheelDay",-1L),
                     chestCount = root.optInt("chestCount",0),
                     weekly = root.optLong("weekly",-1L),
-                    coins = root.optInt("coins", 250).coerceAtLeast(0),
+                    coins = root.optInt("coins", 250).coerceIn(0,10000000),
                     selectedBikeId = selectedBike,
                     unlockedBikeIds = unlockedBikes,
                     bikeUpgrades = upgrades,

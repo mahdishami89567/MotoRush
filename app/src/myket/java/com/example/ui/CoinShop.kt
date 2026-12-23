@@ -44,7 +44,7 @@ fun CoinShop() {
         val amount=packs[p.sku]
         val payload=p.developerPayload
         if(amount==null || p.packageName!=activity.packageName || p.purchaseState!=0 ||
-            payload.isNullOrEmpty() || pending.getString(payload,null)!=p.sku || p.token.isNullOrBlank()) {
+            payload.isNullOrEmpty() || (pending.getString(payload,null)?.let { it!=p.sku } == true) || p.token.isNullOrBlank()) {
             error()
             return
         }

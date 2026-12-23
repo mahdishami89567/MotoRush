@@ -21,6 +21,62 @@ class Club(private val app:Application, private val scope:CoroutineScope,
     var busy by mutableStateOf(false)
     var room by mutableStateOf("")
     private var match: Job? = null
+    private var raceJob: Job? = null
+    var raceState by mutableStateOf<JSONObject?>(null)
+        private set
+    var raceBusy by mutableStateOf(false)
+        private set
+    var gas by mutableStateOf(false)
+        private set
+    private var shiftPending = false
+    fun toggleGas() { gas = !gas }
+    fun shiftGear() { shiftPending = true }
+    fun leaveRace() {
+        val oldRoom = raceState?.optString("room").orEmpty()
+        raceJob?.cancel()
+        raceJob=null
+        raceState=null
+        raceBusy=false
+        gas=false
+        shiftPending=false
+        if(oldRoom.isNotEmpty())scope.launch {
+            runCatching { request("race3",JSONObject().put("action","leave").put("room",oldRoom)) }
+        }
+    }
+    fun startRace(action:String,capacity:Int,join:String,name:String) {
+        leaveRace()
+        raceBusy=true
+        notice="در حال اتصال…"
+        raceJob=scope.launch {
+            try {
+                var state=request("race3",JSONObject().put("action",action).put("capacity",capacity).put("room",join).put("name",name))
+                raceState=state
+                raceBusy=false
+                var failures=0
+                while(isActive && !state.optBoolean("ended")) {
+                    delay(if(state.optLong("delay")<0) 900 else 350)
+                    val a=if(shiftPending) "shift" else if(gas) "gas" else "brake"
+                    shiftPending=false
+                    try {
+                        state=request("race3",JSONObject().put("action",a).put("room",state.getString("room")))
+                        raceState=state
+                        failures=0
+                        notice=""
+                    } catch(e:CancellationException) { throw e }
+                    catch(e:Exception) {
+                        failures++
+                        notice="ارتباط ضعیف؛ تلاش برای اتصال دوباره"
+                        gas=false
+                        if(failures>=5) throw e
+                        delay(minOf(3000L,500L*failures))
+                    }
+                }
+                notice="مسابقه به پایان رسید"
+            } catch(e:CancellationException) { throw e }
+            catch(e:Exception) { notice="ارتباط برقرار نشد. دوباره تلاش کن.";raceState=null }
+            finally { raceBusy=false }
+        }
+    }
     fun recoveryKey() = key
 
     private suspend fun request(path:String, body:JSONObject, secret:String=key) = withContext(Dispatchers.IO) {
@@ -58,7 +114,7 @@ class Club(private val app:Application, private val scope:CoroutineScope,
                         val value=request("restore",JSONObject(),id).getJSONObject("data")
                         require(value.has("levelRecords") && value.has("selectedBikeId"))
                         val backup=PlayerDataStore.decodeProgress(value.toString())
-                        store.updateProgress { backup }
+                        store.updateProgress { current -> current.mergeBackup(backup) }
                         key=id
                         prefs.edit().putString("key",id).apply()
                         "پیشرفت بازی بازیابی شد"
@@ -69,7 +125,7 @@ class Club(private val app:Application, private val scope:CoroutineScope,
                         "اطلاعات آنلاین حذف شد"
                     }
                     else -> {
-                        val r=request("board",JSONObject().put("submit",false))
+                        val r=request("rank",JSONObject())
                         val top=r.getJSONArray("top")
                         ranking=(0 until top.length()).joinToString("\n") { i ->
                             val row=top.getJSONObject(i)
@@ -84,14 +140,7 @@ class Club(private val app:Application, private val scope:CoroutineScope,
     }
 
     fun submit(p:PlayerProgress,points:Int) {
-        scope.launch {
-            try {
-                val r=request("board",JSONObject().put("submit",true).put("name",p.riderName).put("score",points))
-                val w=r.getLong("week")
-                store.updateProgress { if(it.weekly==w) it else it.copy(weekly=w,coins=it.coins+200) }
-                notice="رکورد ثبت شد. جایزهٔ اولین پایان هفته ۲۰۰ سکه است."
-            } catch(e:Exception) { notice="ثبت رکورد انجام نشد" }
-        }
+        notice="رکوردهای رسمی از مسابقات آنلاین ثبت می‌شوند."
     }
 
     fun stopMatch() {

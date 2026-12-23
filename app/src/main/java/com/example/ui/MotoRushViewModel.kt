@@ -85,9 +85,9 @@ class MotoRushViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             dataStore.updateProgress { p ->
                 val day = RewardManager.currentEpochDay()
-                if (wheel && day == p.wheelDay || !wheel && p.totalLevelsCompleted/3 <= p.chestCount)
+                if (wheel && day <= p.wheelDay || !wheel && p.totalLevelsCompleted/3 <= p.chestCount)
                     return@updateProgress p
-                val gift = if (wheel) prizes[index] else 120
+                val gift = if (wheel) prizes[index.coerceIn(prizes.indices)] else 120
                 _toastMessage.value = "$gift سکه گرفتی!"
                 p.copy(coins=CoinManager.credit(p.coins,gift), wheelDay=if(wheel) day else p.wheelDay,
                     chestCount=p.chestCount + if(wheel) 0 else 1)

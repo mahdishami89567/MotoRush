@@ -1,9 +1,10 @@
+import {player,advance,control,standings,view} from "./race.mjs"
 const reply=(value,status=200)=>Response.json(value,{status,headers:{"Cache-Control":"no-store"}})
 const fail=(status=400)=>reply({error:true},status)
 export default {
  async fetch(req,env){
   const path=new URL(req.url).pathname
-  if(path==="/health")return reply({version:2})
+  if(path==="/health")return reply({version:3})
   if(req.method!=="POST" || Number(req.headers.get("content-length") || Infinity)>150000)return fail()
   const token=req.headers.get("Authorization")||""
   if(!/^Bearer [a-f0-9]{32}$/.test(token))return fail(401)
@@ -12,7 +13,7 @@ export default {
   const p=await req.json().catch(()=>null)
   if(!p || typeof p!=="object")return fail()
   if(path==="/save"){
-   if(!p.data || typeof p.data.coins!=="number" || !Array.isArray(p.data.unlockedBikeIds))return fail()
+   if(!p.data || !Number.isSafeInteger(p.data.coins) || p.data.coins<0 || p.data.coins>10000000 || !Array.isArray(p.data.unlockedBikeIds) || p.data.unlockedBikeIds.length>100)return fail()
    await env.DB.prepare("INSERT OR REPLACE INTO saves VALUES (?,?,?)").bind(id,JSON.stringify(p.data),Date.now()).run()
    return reply({ok:true})
   }
@@ -21,16 +22,32 @@ export default {
    return r?reply({data:JSON.parse(r.data)}):fail(404)
   }
   if(path==="/delete"){
-   await env.DB.batch(["scores","saves"].map(t=>env.DB.prepare("DELETE FROM "+t+" WHERE id=?").bind(id)))
+   await env.DB.batch(["scores","scores_v3","saves"].map(t=>env.DB.prepare("DELETE FROM "+t+" WHERE id=?").bind(id)))
    return reply({ok:true})
   }
   const week=Math.floor((Date.now()+259200000)/604800000)
-  if(path==="/board"){
-   if(p.submit===true){
-    if(!Number.isInteger(p.score)||p.score<=0||p.score>500000)return fail()
-    const name=String(p.name||"").replace(/[^a-z0-9\u0621-\u063A\u0641-\u064A\u067E\u0686\u0698\u06AF\u06CC\u06A9 ]/gi,"").trim().slice(0,18)||"موتورسوار"
-    await env.DB.prepare("INSERT INTO scores VALUES (?,?,?,?) ON CONFLICT(week,id) DO UPDATE SET score=max(score,excluded.score),name=excluded.name").bind(week,id,name,p.score).run()
+  if(path==="/rank"){
+   const top=await env.DB.prepare("SELECT name,score FROM scores_v3 WHERE week=? ORDER BY score DESC LIMIT 20").bind(week).all()
+   return reply({week,top:top.results,day:Math.floor(Date.now()/86400000)})
+  }
+  if(path==="/race3"){
+   const capacity=p.capacity===4?4:2
+   const actions=["create","quick","join","sync","gas","brake","shift","leave"]
+   if(!actions.includes(p.action))return fail()
+   let room=p.room
+   if(p.action==="create"||p.action==="quick"){
+    if(p.action==="quick"){
+     const queue=env.ROOM.get(env.ROOM.idFromName("queue-v3-"+capacity))
+     const response=await queue.fetch("https://room/",{method:"POST",body:JSON.stringify({action:"queue",capacity,id})})
+     room=(await response.json()).room
+    }else room=crypto.randomUUID().replaceAll("-","").slice(0,8)
    }
+   if(typeof room!=="string"||!/^[0-9a-f]{8}$/.test(room))return fail()
+   const stub=env.ROOM.get(env.ROOM.idFromName("v3-"+room))
+   return stub.fetch("https://room/",{method:"POST",body:JSON.stringify({action:p.action,capacity,room,id,name:p.name,week,v3:true})})
+  }
+  if(path==="/board"){
+   if(p.submit===true)return fail(409) // Legacy unverified records are read-only.
    const top=await env.DB.prepare("SELECT name,score FROM scores WHERE week=? ORDER BY score DESC LIMIT 20").bind(week).all()
    return reply({week,top:top.results})
   }
@@ -44,10 +61,12 @@ export default {
  }
 }
 export class RideRoom{
- constructor(ctx){this.ctx=ctx}
+ constructor(ctx,env){this.ctx=ctx;this.env=env}
  async alarm(){await this.ctx.storage.deleteAll()}
  async fetch(req){
-  const {action,id,room,x,finish}=await req.json()
+  const payload=await req.json()
+  const {action,id,room,x,finish}=payload
+  if(action==="queue"||payload.v3)return this.race(payload)
   const now=Date.now()
   return this.ctx.blockConcurrencyWhile(async()=>{
    const s=this.ctx.storage
@@ -71,4 +90,48 @@ export class RideRoom{
    return reply({room,delay:r.start?Math.max(0,r.start-now):-1,x:r.dist[1-i],result:r.win===null?0:r.win===i?1:2})
   })
  }
+ async race(p){
+  const s=this.ctx.storage,now=Date.now()
+  return this.ctx.blockConcurrencyWhile(async()=>{
+   if(p.action==="queue"){
+    let q=await s.get("queue")
+    if(!q||now-q.at>30000||q.ids.length>=p.capacity){
+     q={room:crypto.randomUUID().replaceAll("-","").slice(0,8),ids:[],at:now}
+    }
+    if(!q.ids.includes(p.id))q.ids.push(p.id)
+    await s.put("queue",q);await s.setAlarm(now+60000)
+    return reply({room:q.room})
+   }
+   let r=await s.get("race3")
+   if(!r&&["create","quick"].includes(p.action)){
+    r={room:p.room,capacity:p.capacity,players:[],start:0,created:now,ended:false}
+    await s.setAlarm(now+900000)
+   }
+   if(!r)return fail(404)
+   let me=r.players.find(v=>v.id===p.id)
+   if(!me&&["join","quick","create"].includes(p.action)&&!r.start&&r.players.length<r.capacity){
+    me=player(p.id,p.name,now);r.players.push(me)
+    if(r.players.length===r.capacity)r.start=now+5000
+   }
+   if(!me)return fail(409)
+   // Only advance by server time. Polling faster cannot accelerate the bike.
+   for(const v of r.players)advance(v,now,r.start)
+   if(p.action==="leave"){
+    me.left=true;me.gas=false
+    if(!r.start)r.players=r.players.filter(v=>!v.left)
+   }else if(!r.ended)control(me,p.action,now,r.start)
+   if(r.start&&now>r.start+30000)for(const v of r.players)if(!v.finish&&now-v.seen>30000){v.left=true;v.gas=false}
+   if(r.start&& (now>r.start+180000||r.players.every(v=>v.finish||v.left)))r.ended=true
+   // A signed-in rider's result is derived only from this room's server simulation.
+   for(const v of r.players)if(v.finish&&!v.recorded){
+    const score=Math.max(1,180000-(v.finish-r.start))
+    await this.env.DB.prepare("INSERT INTO scores_v3 VALUES (?,?,?,?) ON CONFLICT(week,id) DO UPDATE SET score=max(score,excluded.score),name=excluded.name").bind(p.week,v.id,v.name,score).run()
+    v.recorded=true
+   }
+   if(!r.players.length){await s.deleteAll();return reply({ok:true})}
+   await s.put("race3",r)
+   return reply(view(r,p.id,now))
+  })
+ }
+
 }

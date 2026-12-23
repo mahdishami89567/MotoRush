@@ -109,3 +109,27 @@ data class PlayerProgress(
         }
     }
 }
+
+// Preserve local purchase balance and owned content when merging a cloud snapshot.
+fun PlayerProgress.mergeBackup(old: PlayerProgress): PlayerProgress {
+    val mergedRecords = (levelRecords.keys + old.levelRecords.keys).associateWith { level ->
+        val a=levelRecords[level] ?: LevelRecord(level)
+        val b=old.levelRecords[level] ?: LevelRecord(level)
+        val times=listOf(a.bestTimeSec,b.bestTimeSec).filter { it>0 }
+        a.copy(completed=a.completed||b.completed,stars=maxOf(a.stars,b.stars),bestScore=maxOf(a.bestScore,b.bestScore),
+            bestTimeSec=times.minOrNull() ?: 0f)
+    }
+    return copy(coins=maxOf(coins,old.coins), highestUnlockedLevel=maxOf(highestUnlockedLevel,old.highestUnlockedLevel),
+        unlockedBikeIds=unlockedBikeIds+old.unlockedBikeIds, unlockedCustomItems=unlockedCustomItems+old.unlockedCustomItems,
+        bikeUpgrades=old.bikeUpgrades+bikeUpgrades, bikeCustomizations=old.bikeCustomizations+bikeCustomizations,
+        levelRecords=mergedRecords, unlockedAchievements=unlockedAchievements+old.unlockedAchievements,
+        claimedAchievements=claimedAchievements+old.claimedAchievements, wheelDay=maxOf(wheelDay,old.wheelDay),
+        lastDailyRewardEpochDay=maxOf(lastDailyRewardEpochDay,old.lastDailyRewardEpochDay),
+        dailyStreak=maxOf(dailyStreak,old.dailyStreak), chestCount=maxOf(chestCount,old.chestCount),
+        weekly=maxOf(weekly,old.weekly), totalLevelsCompleted=maxOf(totalLevelsCompleted,old.totalLevelsCompleted),
+        totalDistanceMeters=maxOf(totalDistanceMeters,old.totalDistanceMeters),highestScore=maxOf(highestScore,old.highestScore),
+        totalCoinsCollected=maxOf(totalCoinsCollected,old.totalCoinsCollected),totalScoreAccumulated=maxOf(totalScoreAccumulated,old.totalScoreAccumulated),
+        totalStunts=maxOf(totalStunts,old.totalStunts),totalBackflips=maxOf(totalBackflips,old.totalBackflips),
+        totalFrontflips=maxOf(totalFrontflips,old.totalFrontflips),totalPerfectLandings=maxOf(totalPerfectLandings,old.totalPerfectLandings),
+        totalCrashes=maxOf(totalCrashes,old.totalCrashes),tutorialCompleted=tutorialCompleted||old.tutorialCompleted)
+}

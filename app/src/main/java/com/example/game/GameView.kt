@@ -21,9 +21,14 @@ class GameView @JvmOverloads constructor(
 ) : View(context, attrs) {
 
     var engine: GameEngine? = null
+    private var lastRender=0L
     private val gameLoop = GameLoop(
         onTick = { dt -> engine?.stepFrame(dt) },
-        onInvalidate = { invalidate() },
+        onInvalidate = {
+            val now=android.os.SystemClock.elapsedRealtime()
+            val interval=if(engine?.graphicsQuality==0) 32L else 15L
+            if(now-lastRender>=interval){lastRender=now;invalidate()}
+        },
     )
 
     private var dragPointerId: Int = MotionEvent.INVALID_POINTER_ID
