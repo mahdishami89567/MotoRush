@@ -83,7 +83,7 @@ while playing — the game renders the same shapes as the script.
   Forest Adventure, Neon City (5 levels each)
 - 15 motorcycles including the Kavir 450, Shahin 800 and Azarakhsh E.
 - Render the catalog and check camera framing with
-  `./gradlew :app:testReleaseUnitTest -PlocalSigning=true --tests com.example.BikeRenderTest`.
+  `./gradlew :app:testDebugUnitTest -PlocalSigning=true --tests com.example.BikeRenderTest`.
   The output image is written to `app/build/bikes.png`.
 - Controls: hold right half = gas, left half = brake (GameScreen touch zones)
 - Save/progress: DataStore (`PlayerDataStore`), leaderboard repository included

@@ -42,7 +42,7 @@ jobs:
           retention-days: 3
 
       - name: Check camera and render motorcycle previews
-        run: ./gradlew --no-daemon :app:testReleaseUnitTest -PlocalSigning=true --tests com.example.BikeRenderTest
+        run: ./gradlew --no-daemon :app:testDebugUnitTest -PlocalSigning=true --tests com.example.BikeRenderTest --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: Bike-preview
