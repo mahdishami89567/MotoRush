@@ -35,6 +35,20 @@ class PlayerDataStore(private val context: Context) {
         }
     }
 
+    // Restore a wallet only on a fresh installation. Later snapshots merge achievements,
+    // not spent balances. The marker and progress are written in one transaction.
+    suspend fun restoreBackup(backup:PlayerProgress) {
+        val restoredKey=stringPreferencesKey("wallet_restored")
+        context.motoRushDataStore.edit { prefs ->
+            val current=prefs[progressKey]?.let { decodeProgress(it) } ?: PlayerProgress()
+            val fresh=prefs[restoredKey]==null && current.coins==250 && current.totalDistanceMeters==0f &&
+                current.totalLevelsCompleted==0 && current.unlockedBikeIds==MotorcycleCatalog.starterIds &&
+                prefs.asMap().keys.none { it.name.startsWith("delivery_") }
+            prefs[progressKey]=encodeProgress(current.mergeBackup(backup,fresh))
+            prefs[restoredKey]="done"
+        }
+    }
+
     // Persist delivery and the receipt marker atomically, even across a process restart.
     suspend fun deliverOnce(receipt:String, amount:Int): Boolean {
         require(receipt.isNotBlank() && amount in setOf(500,2000,6500))
@@ -157,6 +171,7 @@ class PlayerDataStore(private val context: Context) {
                     put("vibrationEnabled", p.settings.vibrationEnabled)
                     put("graphicsQuality", p.settings.graphicsQuality.level)
                     put("controlSensitivity", p.settings.controlSensitivity.toDouble())
+                    put("controlSize",p.settings.controlSize.toDouble())
                     put("languageCode", p.settings.languageCode)
                 }
             )
@@ -271,6 +286,7 @@ class PlayerDataStore(private val context: Context) {
                     graphicsQuality = quality,
                     controlSensitivity = (sObj?.optDouble("controlSensitivity", 1.0) ?: 1.0).toFloat().coerceIn(0.6f, 1.5f),
                     languageCode = "fa",
+                    controlSize=(sObj?.optDouble("controlSize",1.0) ?: 1.0).toFloat().coerceIn(0.85f,1.2f),
                 )
 
                 PlayerProgress(

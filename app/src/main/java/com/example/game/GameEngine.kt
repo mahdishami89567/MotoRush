@@ -78,6 +78,7 @@ class GameEngine(
 
     var graphicsQuality: Int = 2
     var controlSensitivity: Float = 1.0f
+    var controlSize:Float=1f
 
     @Volatile var throttleHeld: Boolean = false
     @Volatile var brakeHeld: Boolean = false
@@ -246,7 +247,9 @@ class GameEngine(
         lastViewportW = viewportW.coerceAtLeast(320)
         lastViewportH = viewportH.coerceAtLeast(320)
 
-        level = LevelManager.getLevel(levelNumber)
+        level = if(ride==Ride.PRACTICE) com.example.levels.TrackBuilder(1,"پیست تمرین","بدون جایزه و محدودیت خرید",com.example.levels.LevelEnvironment.GREEN_HILLS,1)
+            .flat(30f).bump(18f,1.2f,coinsArc=false).flat(15f).ramp(15f,1.4f).hill(18f,-1.4f).flat(110f).build(60f,0)
+            else LevelManager.getLevel(levelNumber)
         terrain = TerrainPhysics(level)
         physics = MotorcyclePhysics(terrain)
         activeCoins = level.coins.map { it.copy(collected = false) }
@@ -366,8 +369,8 @@ class GameEngine(
         val physResult = physics.step(
             bike = bike,
             obstacles = activeObstacles,
-            throttleInput = throttle,
-            brakeInput = brake,
+            throttleInput = throttle*(1f-0.12f*RoadConditions.rain(level.levelNumber,elapsedTimeSec)),
+            brakeInput = brake*(1f-0.25f*RoadConditions.rain(level.levelNumber,elapsedTimeSec)),
             airTiltInput = airTilt,
             controlSensitivity = controlSensitivity,
             dt = clampedDt,
@@ -514,6 +517,13 @@ class GameEngine(
                 popups.spawn("پرش عظیم!", "بچرخ!", 0xFFFF6B1A.toInt(), bike.x, bike.y + 1.6f, 1.1f)
             }
 
+            val trafficHit=RoadConditions.cars(level,elapsedTimeSec,bike.x).firstOrNull {
+                RoadConditions.hits(it,bike.x,bike.y,terrain.sampleTerrainOnly(it.x).y)
+            }
+            if(trafficHit!=null && phase==PlayPhase.PLAYING && grace<=0f) {
+                if(kotlin.math.abs(bike.vx-trafficHit.speed)>5f) triggerCrash("برخورد با خودرو")
+                else {bike.vx=minOf(bike.vx,trafficHit.speed);grace=0.8f;camera.triggerShake(0.2f)}
+            }
             if (events.crashed) {
                 triggerCrash(events.crashReason)
             } else if (events.reachedFinish && !victoryReported) {
@@ -651,7 +661,7 @@ class GameEngine(
             crashedCount = crashesThisAttempt,
         )
         val starBonus = stars * 15 + (if (ride == Ride.RACE) (4-rank)*25 else 0)
-        val totalCoins = level.baseRewardCoins + coinsEarnedInRun + scoreManager.stuntBonusCoins + starBonus
+        val totalCoins = if(ride==Ride.PRACTICE) 0 else level.baseRewardCoins + coinsEarnedInRun + scoreManager.stuntBonusCoins + starBonus
         val finalScore = scoreManager.score + (stars * 250)
 
         emitHudSnapshot(earnedStars = stars, totalEarnedCoins = totalCoins, overrideScore = finalScore)
@@ -691,9 +701,10 @@ class GameEngine(
             status = when (ride) {
                 Ride.RACE -> "رتبهٔ $rank از ۴"
                 Ride.CHASE -> "پلیس • ${(bike.x-policeX).toInt().coerceAtLeast(0)} متر"
+                Ride.PRACTICE -> "تمرین آزاد • بدون جایزه"
                 Ride.ENDLESS, Ride.FREE -> "${(covered+bike.x).toInt()} متر"
                 Ride.DUEL -> if (onlineX == -200f) "ارتباط قطع شد" else if (onlineFinished) "حریف رسید" else if (onlineX < -50) "اتصال…" else if (bike.x >= onlineX) "پیشتازی" else "حریف جلوتر است"
-                else -> ""
+                else -> if(RoadConditions.rain(level.levelNumber,elapsedTimeSec)>0.4f) "جاده خیس • ترمز زودتر" else ""
             },
             levelTitle = level.title,
             environmentName = level.environment.displayName,
@@ -716,6 +727,7 @@ class GameEngine(
             totalEarnedCoins = totalEarnedCoins,
             crashReason = crashReason,
             isAirborne = bike.isAirborne,
+            controlSize=controlSize,
             activeThrottle = throttleHeld,
             activeBrake = brakeHeld,
             activeTiltBack = tiltBackHeld,

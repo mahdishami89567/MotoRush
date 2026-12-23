@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.example.data.PlayerDataStore
+import com.example.data.ReceiptVerifier
 import com.example.ui.theme.TextPrimary
 import ir.cafebazaar.poolakey.Payment
 import ir.cafebazaar.poolakey.config.PaymentConfiguration
@@ -41,7 +42,7 @@ fun CoinShop() {
     var busy by remember { mutableStateOf(true) }
     var closed by remember { mutableStateOf(false) }
     fun error() {
-        message="خرید تأیید نشد. اگر پرداخت شده، فروشگاه را دوباره باز کن."
+        message="خرید هنوز تأیید نشده. اینترنت را بررسی و فروشگاه را دوباره باز کن؛ دوباره پرداخت نکن."
         busy=false
     }
     fun deliver(p:PurchaseInfo,done:()->Unit) {
@@ -56,6 +57,7 @@ fun CoinShop() {
             try {
                 val key=java.security.MessageDigest.getInstance("SHA-256").digest(p.purchaseToken.toByteArray())
                     .joinToString("") { "%02x".format(it) }
+                ReceiptVerifier.verify(activity.applicationContext,"bazaar",p.originalJson,p.dataSignature,key,amount)
                 store.deliverOnce(key,amount)
                 if(!closed) billing.consumeProduct(p.purchaseToken) {
                     consumeSucceed {

@@ -171,6 +171,7 @@ fun MotoRushApp(
                 GarageScreen(
                     progress = progress,
                     onSelectOrBuyBike = { bikeId, onSuccess -> viewModel.selectOrBuyBike(bikeId, onSuccess) },
+                    onTrial = { bikeId -> viewModel.startPractice(bikeId); navController.navigate(MotoRoutes.GAME) },
                     onUpgradeBike = { bikeId, cat, onSuccess -> viewModel.upgradeBike(bikeId, cat, onSuccess) },
                     onSelectBodyColor = { bikeId, id -> viewModel.selectOrUnlockBodyColor(bikeId, id) },
                     onSelectSkin = { bikeId, skin -> viewModel.selectOrUnlockSkin(bikeId, skin) },

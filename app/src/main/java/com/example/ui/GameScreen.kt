@@ -357,6 +357,7 @@ private fun GameplayHudOverlay(
                             accent = CyberCyan,
                             testTag = "tilt_back_button",
                             onHeldChange = onTiltBackChange,
+                            controlSize=hud.controlSize,
                         )
                         HoldTiltButton(
                             label = "جلو",
@@ -365,6 +366,7 @@ private fun GameplayHudOverlay(
                             accent = TrophyGold,
                             testTag = "tilt_front_button",
                             onHeldChange = onTiltFrontChange,
+                            controlSize=hud.controlSize,
                         )
                     }
                     // Visual Brake Zone indicator (passes touch through to GameView left half)
@@ -422,10 +424,11 @@ private fun HoldTiltButton(
     accent: Color,
     testTag: String,
     onHeldChange: (Boolean) -> Unit,
+    controlSize:Float=1f,
 ) {
     Column(
         modifier = Modifier
-            .size(width = 72.dp, height = 64.dp)
+            .size(width = (72*controlSize).dp, height = (64*controlSize).dp)
             .clip(RoundedCornerShape(16.dp))
             .background(if (active) accent.copy(alpha = 0.85f) else MidnightNavy.copy(alpha = 0.72f))
             .border(1.5.dp, accent, RoundedCornerShape(16.dp))

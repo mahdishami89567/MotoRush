@@ -13,9 +13,7 @@ import java.util.UUID
 class Club(private val app:Application, private val scope:CoroutineScope,
            private val store:PlayerDataStore, private val engine:GameEngine) {
     private val prefs = app.getSharedPreferences("club",0)
-    private var key = prefs.getString("key",null) ?: UUID.randomUUID().toString().replace("-","").also {
-        prefs.edit().putString("key",it).apply()
-    }
+    private var key = ClubIdentity.get(app)
     var notice by mutableStateOf("")
     var ranking by mutableStateOf("")
     var busy by mutableStateOf(false)
@@ -114,7 +112,7 @@ class Club(private val app:Application, private val scope:CoroutineScope,
                         val value=request("restore",JSONObject(),id).getJSONObject("data")
                         require(value.has("levelRecords") && value.has("selectedBikeId"))
                         val backup=PlayerDataStore.decodeProgress(value.toString())
-                        store.updateProgress { current -> current.mergeBackup(backup) }
+                        store.restoreBackup(backup)
                         key=id
                         prefs.edit().putString("key",id).apply()
                         "پیشرفت بازی بازیابی شد"

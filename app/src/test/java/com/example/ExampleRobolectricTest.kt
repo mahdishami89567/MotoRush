@@ -13,6 +13,8 @@ import com.example.ui.LevelSelectionScreen
 import com.example.ui.MainMenuScreen
 import com.example.ui.theme.MotoRushTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -119,6 +121,28 @@ class BikeRenderTest {
             assertEquals("مهدی",decoded.riderName)
             assertEquals(2,decoded.avatar)
             assertEquals(7,decoded.chestCount)
+        }
+    }
+
+    @Test
+    fun trafficWeatherAndWalletRestore() {
+        val road=com.example.levels.LevelDefinitions.road(34)
+        val conditions=com.example.game.RoadConditions
+        assertTrue(conditions.rain(35,10f)>0f)
+        assertEquals(0f,conditions.rain(33,10f),0.001f)
+        val cars=(30..200 step 10).flatMap { conditions.cars(road,0f,it.toFloat()) }
+        assertTrue(cars.isNotEmpty())
+        val car=cars.first()
+        assertTrue(conditions.hits(car,car.x,0.5f,0f))
+        assertFalse(conditions.hits(car,car.x,3f,0f))
+        val context=ApplicationProvider.getApplicationContext<Context>()
+        val store=com.example.data.PlayerDataStore(context)
+        kotlinx.coroutines.runBlocking {
+            store.updateProgress { it.copy(coins=777,totalDistanceMeters=50f) }
+            store.restoreBackup(com.example.data.PlayerProgress(coins=9999,highestUnlockedLevel=42))
+            val restored=store.progressFlow.first()
+            assertEquals(777,restored.coins)
+            assertTrue(restored.highestUnlockedLevel>=42)
         }
     }
 

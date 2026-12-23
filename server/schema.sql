@@ -2,3 +2,5 @@ CREATE TABLE IF NOT EXISTS saves(id TEXT PRIMARY KEY, data TEXT NOT NULL, update
 
 CREATE TABLE IF NOT EXISTS scores_v3(week INTEGER,id TEXT,name TEXT,score INTEGER, PRIMARY KEY(week,id));
 CREATE INDEX IF NOT EXISTS top_v3 ON scores_v3(week,score DESC);
+
+CREATE TABLE IF NOT EXISTS purchase_receipts(store TEXT NOT NULL,digest TEXT NOT NULL,owner TEXT NOT NULL,amount INTEGER NOT NULL,created INTEGER NOT NULL,PRIMARY KEY(store,digest));

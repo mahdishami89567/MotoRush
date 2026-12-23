@@ -80,7 +80,7 @@ class GameRenderer {
         drawCoins(canvas, width, height, coins, camera, elapsedTimeSec, graphicsQuality)
         drawParticles(canvas, height, particles, camera)
         drawSpeedWindLines(canvas, width, height, bike, elapsedTimeSec, graphicsQuality)
-        if (zone == 3) traffic(canvas,camera,terrain,elapsedTimeSec,width,height)
+        if (zone == 3) traffic(canvas,camera,terrain,level,elapsedTimeSec,width,height)
         if (ride==Ride.RACE || ride==Ride.CHASE || ride==Ride.DUEL) {
             for (i in 0 until (if (ride == Ride.RACE) 3 else 1)) {
                 val r = if (ride == Ride.RACE) rivals[i] else ghost
@@ -120,6 +120,8 @@ class GameRenderer {
         canvas.restore()
         drawWorldMotorcycle(canvas, width, height, bike, camera)
         drawPopups(canvas, height, popups, camera)
+        val wet=RoadConditions.rain(level.levelNumber,elapsedTimeSec)
+        if(wet>0.05f) weather(canvas,width,height,elapsedTimeSec,wet,graphicsQuality)
     }
 
     private fun backdrop(c: Canvas, w: Int, h: Int, cam: GameCamera, zone: Int, time: Float): Boolean {
@@ -169,31 +171,41 @@ class GameRenderer {
                 }
             }
         }
-        if (zone==4 || (zone==1 && sin(time*0.32f)>0.25f)) {
-            strokePaint.color=0x889EDBFF.toInt()
-            strokePaint.strokeWidth=1.15f*u
-            for (i in 0..90) {
-                val x=((i*317f+time*61*u)%w)
-                val y=(i*193f+time*270*u)%h
-                c.drawLine(x,y,x-4*u,y+12*u,strokePaint)
-            }
-        }
         return night>0.45f
     }
     private val scenery = Path()
-    private fun traffic(c: Canvas, cam: GameCamera, terrain: com.example.physics.TerrainPhysics, time:Float, w:Int,h:Int) {
+    private fun weather(c:Canvas,w:Int,h:Int,time:Float,wet:Float,quality:Int) {
+        val u=minOf(w,h)/360f
+        c.drawColor(Color.argb((wet*24).toInt(),44,79,110))
+        strokePaint.color=Color.argb((wet*150).toInt(),190,227,255)
+        strokePaint.strokeWidth=1.2f*u
+        val count=((if(quality==0) 28 else if(quality==1) 55 else 90)*wet).toInt()
+        for(i in 0..count){
+            val x=(i*317f+time*90*u)%w
+            val y=(i*193f+time*340*u)%h
+            c.drawLine(x,y,x-5*u,y+15*u,strokePaint)
+        }
+    }
+    private fun traffic(c: Canvas, cam: GameCamera, terrain: com.example.physics.TerrainPhysics, level:LevelDefinition,time:Float, w:Int,h:Int) {
         val ppm=cam.pixelsPerMeter
-        for (i in -1..2) {
-            val wx=(kotlin.math.floor((cam.worldX-time*7f)/10f)+i)*10f+time*7f
-            val x=cam.toScreenX(wx,w)
-            val y=cam.toScreenY(terrain.sampleTerrainOnly(wx).y,h)-ppm*0.44f
-            fillPaint.color=if (i%2==0) 0xFF59829E.toInt() else 0xFF9B5960.toInt()
-            c.drawRoundRect(x-ppm,y-ppm*0.51f,x+ppm,y-ppm*0.12f,ppm*0.1f,ppm*0.1f,fillPaint)
-            c.drawRoundRect(x-ppm*0.64f,y-ppm*0.8f,x+ppm*0.5f,y-ppm*0.36f,ppm*0.18f,ppm*0.18f,fillPaint)
-            fillPaint.color=0xFF172333.toInt()
-            c.drawCircle(x-ppm*0.63f,y-ppm*0.16f,ppm*0.2f,fillPaint)
-            c.drawCircle(x+ppm*0.63f,y-ppm*0.16f,ppm*0.2f,fillPaint)
-            c.drawRect(x-ppm*0.44f,y-ppm*0.72f,x+ppm*0.36f,y-ppm*0.52f,fillPaint)
+        for (car in RoadConditions.cars(level,time,cam.worldX)) {
+            val x=cam.toScreenX(car.x,w)
+            val y=cam.toScreenY(terrain.sampleTerrainOnly(car.x).y,h)
+            if(x < -2*ppm || x>w+2*ppm)continue
+            fillPaint.color=0x55000000
+            c.drawOval(x-1.3f*ppm,y-0.08f*ppm,x+1.3f*ppm,y+0.10f*ppm,fillPaint)
+            fillPaint.color=car.color
+            c.drawRoundRect(x-1.15f*ppm,y-0.72f*ppm,x+1.15f*ppm,y-0.22f*ppm,ppm*0.12f,ppm*0.12f,fillPaint)
+            c.drawRoundRect(x-0.64f*ppm,y-1.02f*ppm,x+0.55f*ppm,y-0.45f*ppm,ppm*0.14f,ppm*0.14f,fillPaint)
+            fillPaint.color=0xFF243543.toInt()
+            c.drawRoundRect(x-0.54f*ppm,y-0.96f*ppm,x+0.45f*ppm,y-0.72f*ppm,ppm*0.06f,ppm*0.06f,fillPaint)
+            fillPaint.color=0xFF101820.toInt()
+            c.drawCircle(x-0.68f*ppm,y-0.20f*ppm,0.21f*ppm,fillPaint)
+            c.drawCircle(x+0.68f*ppm,y-0.20f*ppm,0.21f*ppm,fillPaint)
+            fillPaint.color=0xFFFF5046.toInt()
+            c.drawRoundRect(x-1.15f*ppm,y-0.64f*ppm,x-0.94f*ppm,y-0.51f*ppm,ppm*0.03f,ppm*0.03f,fillPaint)
+            fillPaint.color=0xFFFFF0AD.toInt()
+            c.drawRoundRect(x+0.94f*ppm,y-0.64f*ppm,x+1.15f*ppm,y-0.51f*ppm,ppm*0.03f,ppm*0.03f,fillPaint)
         }
     }
 
@@ -918,11 +930,22 @@ class GameRenderer {
                 panel("M29 -91 Q54 -89 77 -68 L61 -75Z",chrome)
                 val shell = when (spec.style) {
                     BikeStyle.HYPERSPORT_HAYABUSA -> "M-37 -42 Q16 -105 100 -54 Q53 -49 38 -5 Q27 25 -27 8 L-39 -8 -4 -14Z"
-                    BikeStyle.SUPERCHARGED_H2, BikeStyle.M_CARBON_GP -> "M-35 -43 L40 -76 100 -54 51 -43 34 9 -25 12 -41 -3 0 -9Z"
+                    BikeStyle.SUPERCHARGED_H2 -> "M-35 -43 L40 -76 105 -54 62 -42 33 16 -29 11 -43 -4 0 -9Z"
+                    BikeStyle.M_CARBON_GP -> "M-30 -46 L54 -79 91 -63 80 -46 49 -35 25 8 -14 14 -47 -2 -7 -12Z"
+                    BikeStyle.ITALIAN_V4 -> "M-42 -36 Q-16 -53 9 -56 Q45 -80 98 -52 L57 -47 63 -32 39 6 Q1 20 -36 4Z"
+                    BikeStyle.WSBK_RACE -> "M-35 -52 L32 -73 100 -59 85 -43 52 -33 23 15 -17 15 -43 -1Z"
+                    BikeStyle.SUPERBIKE_AERO -> "M-27 -40 L34 -80 102 -54 57 -43 40 -8 14 13 -29 12 -41 -1Z"
                     else -> "M-30 -43 L47 -72 Q69 -70 95 -52 L54 -44 30 10 -24 9 -38 -5 2 -11Z"
                 }
                 panel(shell,paint,4f)
-                panel("M-12 -43 L55 -63 23 -33 32 -29 -14 -8 4 -30Z",accent)
+                panel(when(spec.style){
+                    BikeStyle.ITALIAN_V4 -> "M-30 -35 Q8 -54 54 -60 L78 -53 29 -41 48 -32 -7 -6Z"
+                    BikeStyle.WSBK_RACE -> "M-24 -42 L54 -64 77 -55 8 -25 18 -14 -21 0Z"
+                    BikeStyle.M_CARBON_GP -> "M-25 -38 L42 -64 57 -52 2 -21 23 -6 -14 5Z"
+                    else -> "M-12 -43 L55 -63 23 -33 32 -29 -14 -8 4 -30Z"
+                },accent)
+                if(spec.style==BikeStyle.SUPERCHARGED_H2) { panel("M-8 -35 L28 -49 15 -17 -3 -9Z",ink);rod(-2f,-29f,20f,-39f,2f,chrome) }
+                if(spec.style==BikeStyle.M_CARBON_GP) for(i in 0..4)rod(-20f+i*7f,-26f,-12f+i*7f,-18f,1.5f,steel)
                 panel("M8 -41 L42 -54 28 -40 5 -32 Z M-23 4 L34 -17 27 6 Z",ink)
                 panel("M55 -63 L87 -53 69 -52Z",chrome)
                 if (spec.hasAeroWinglets) panel("M42 -54 L76 -49 36 -39Z",accent,3f)

@@ -28,7 +28,7 @@ class GameCamera {
     }
 
     private fun scaleFor(width: Int, height: Int): Float =
-        minOf(width.coerceAtLeast(1) / 8.5f, height.coerceAtLeast(1) / 6.4f)
+        minOf(width.coerceAtLeast(1) / 7.8f, height.coerceAtLeast(1) / 6.1f)
 
     fun triggerShake(intensity: Float) {
         shakeIntensity = maxOf(shakeIntensity, intensity.coerceIn(0f, 1.2f))

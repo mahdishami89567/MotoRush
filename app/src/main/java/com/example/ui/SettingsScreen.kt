@@ -172,6 +172,8 @@ fun SettingsScreen(
                             inactiveTrackColor = MidnightNavy,
                         ),
                     )
+                    Text("اندازهٔ دکمه‌های چرخش",style=MaterialTheme.typography.titleMedium,color=TextPrimary)
+                    Slider(value=settings.controlSize,onValueChange={v->onUpdateSettings{it.copy(controlSize=v)}},valueRange=0.85f..1.2f)
                 }
 
                 val context = androidx.compose.ui.platform.LocalContext.current

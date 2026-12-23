@@ -40,6 +40,7 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -109,6 +110,7 @@ fun GarageScreen(
     onSelectTireTrail: (String, TireTrailStyle) -> Unit,
     onSelectSpeedEffect: (String, SpeedEffectStyle) -> Unit,
     onBack: () -> Unit,
+    onTrial: (String) -> Unit = {},
 ) {
     val bikes = MotorcycleCatalog.bikes
     val initialIndex = remember(progress.selectedBikeId) {
@@ -389,6 +391,10 @@ fun GarageScreen(
                 }
 
                 Spacer(Modifier.height(12.dp))
+
+                OutlinedButton(onClick={onTrial(bike.id)},modifier=Modifier.fillMaxWidth()) {
+                    Text("تست رایگان این موتور در پیست")
+                }
 
                 // Tabs: Upgrades | Paint & Skins | Rider & FX
                 TabRow(

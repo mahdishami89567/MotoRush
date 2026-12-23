@@ -69,6 +69,7 @@ class MotoRushViewModel(application: Application) : AndroidViewModel(application
                 musicManager.musicEnabled = p.settings.musicEnabled
                 gameEngine.graphicsQuality = p.settings.graphicsQuality.level
                 gameEngine.controlSensitivity = p.settings.controlSensitivity
+                gameEngine.controlSize = p.settings.controlSize
             }
         }
     }
@@ -95,15 +96,21 @@ class MotoRushViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun startLevel(levelNumber: Int, forceTutorial: Boolean = false, mode: com.example.game.Ride = com.example.game.Ride.STORY) {
+    private var trialBikeId:String?=null
+    fun startPractice(bikeId:String) {
+        startLevel(1,mode=com.example.game.Ride.PRACTICE,trialId=bikeId)
+    }
+
+    fun startLevel(levelNumber: Int, forceTutorial: Boolean = false, mode: com.example.game.Ride = com.example.game.Ride.STORY,trialId:String?=null) {
         gameEngine.ride = mode
         val p = progress.value
         val clampedLevel = levelNumber.coerceIn(1, LevelManager.totalLevels)
         _activeLevelNumber.value = clampedLevel
-        val bikeSpec = MotorcycleCatalog.byId(p.selectedBikeId)
+        trialBikeId=if(mode==com.example.game.Ride.PRACTICE) trialId ?: p.selectedBikeId else null
+        val bikeSpec = MotorcycleCatalog.byId(trialBikeId ?: p.selectedBikeId)
         val upgrades = p.bikeUpgrades[bikeSpec.id] ?: BikeUpgrades()
         val customization = p.customizationFor(bikeSpec.id)
-        val showTutorial = forceTutorial || (clampedLevel == 1 && !p.tutorialCompleted)
+        val showTutorial = mode!=com.example.game.Ride.PRACTICE && (forceTutorial || (clampedLevel == 1 && !p.tutorialCompleted))
         gameEngine.loadLevel(
             levelNumber = clampedLevel,
             bikeSpec = bikeSpec,
@@ -114,7 +121,7 @@ class MotoRushViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun restartCurrentLevel() {
-        startLevel(_activeLevelNumber.value, mode=gameEngine.ride)
+        startLevel(_activeLevelNumber.value, mode=gameEngine.ride,trialId=trialBikeId)
     }
 
     fun onAppBackground() {
@@ -141,6 +148,7 @@ class MotoRushViewModel(application: Application) : AndroidViewModel(application
 
     private fun handleLevelCompleted(result: GameEngine.LevelFinishResult) {
         val mode = gameEngine.ride
+        if(mode==com.example.game.Ride.PRACTICE)return
         if(mode == com.example.game.Ride.CUP) club.submit(progress.value,result.score)
         viewModelScope.launch {
             dataStore.updateProgress { current ->
@@ -199,6 +207,7 @@ class MotoRushViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun handleGameOver(result: GameEngine.LevelFailResult) {
+        if(gameEngine.ride==com.example.game.Ride.PRACTICE)return
         viewModelScope.launch {
             dataStore.updateProgress { current ->
                 var next = current.copy(

@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.example.data.PlayerDataStore
+import com.example.data.ReceiptVerifier
 import com.example.ui.theme.TextPrimary
 import ir.myket.billingclient.IabHelper
 import ir.myket.billingclient.util.Purchase
@@ -36,7 +37,7 @@ fun CoinShop() {
     var closed by remember { mutableStateOf(false) }
 
     fun error() {
-        message="خرید تأیید نشد. اگر پرداخت شده، فروشگاه را دوباره باز کن."
+        message="خرید هنوز تأیید نشده. اینترنت را بررسی و فروشگاه را دوباره باز کن؛ دوباره پرداخت نکن."
         busy=false
     }
 
@@ -53,6 +54,7 @@ fun CoinShop() {
             try {
                 val key=java.security.MessageDigest.getInstance("SHA-256").digest(p.token.toByteArray())
                     .joinToString("") { "%02x".format(it) }
+                ReceiptVerifier.verify(activity.applicationContext,"myket",p.originalJson,p.signature,key,amount)
                 store.deliverOnce(key,amount)
                 if(!closed) billing.consumeAsync(p) { _:Purchase?, result ->
                     if(result.isSuccess) {

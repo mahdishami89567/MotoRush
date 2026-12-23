@@ -1,10 +1,11 @@
+import {verifyReceipt} from "./receipts.mjs"
 import {player,advance,control,standings,view} from "./race.mjs"
 const reply=(value,status=200)=>Response.json(value,{status,headers:{"Cache-Control":"no-store"}})
 const fail=(status=400)=>reply({error:true},status)
 export default {
  async fetch(req,env){
   const path=new URL(req.url).pathname
-  if(path==="/health")return reply({version:3})
+  if(path==="/health")return reply({version:4})
   if(req.method!=="POST" || Number(req.headers.get("content-length") || Infinity)>150000)return fail()
   const token=req.headers.get("Authorization")||""
   if(!/^Bearer [a-f0-9]{32}$/.test(token))return fail(401)
@@ -12,6 +13,15 @@ export default {
   const id=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')
   const p=await req.json().catch(()=>null)
   if(!p || typeof p!=="object")return fail()
+  if(path==="/receipt"){
+   const receipt=await verifyReceipt(p.store,p.raw,p.signature)
+   if(!receipt)return fail(422)
+   // Atomic uniqueness: a signed purchase token belongs to one recovery identity.
+   await env.DB.prepare("INSERT OR IGNORE INTO purchase_receipts VALUES (?,?,?,?,?)").bind(p.store,receipt.digest,id,receipt.amount,Date.now()).run()
+   const record=await env.DB.prepare("SELECT owner,amount FROM purchase_receipts WHERE store=? AND digest=?").bind(p.store,receipt.digest).first()
+   if(!record||record.owner!==id||record.amount!==receipt.amount)return fail(409)
+   return reply({receipt:receipt.digest,amount:record.amount})
+  }
   if(path==="/save"){
    if(!p.data || !Number.isSafeInteger(p.data.coins) || p.data.coins<0 || p.data.coins>10000000 || !Array.isArray(p.data.unlockedBikeIds) || p.data.unlockedBikeIds.length>100)return fail()
    await env.DB.prepare("INSERT OR REPLACE INTO saves VALUES (?,?,?)").bind(id,JSON.stringify(p.data),Date.now()).run()

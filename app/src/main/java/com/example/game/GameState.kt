@@ -41,6 +41,7 @@ data class GameHudState(
     val totalEarnedCoins: Int = 0,
     val crashReason: String = "",
     val isAirborne: Boolean = false,
+    val controlSize:Float=1f,
     val activeThrottle: Boolean = false,
     val activeBrake: Boolean = false,
     val activeTiltBack: Boolean = false,
@@ -49,5 +50,5 @@ data class GameHudState(
 
 enum class Ride(val title:String) {
     STORY("مراحل"), RACE("رقابت با سه حریف"), CHASE("فرار از پلیس"),
-    FREE("سواری آزاد"), ENDLESS("بی‌پایان"), DUEL("رقابت دونفره"), CUP("جام هفته")
+    PRACTICE("پیست تمرین"), FREE("سواری آزاد"), ENDLESS("بی‌پایان"), DUEL("رقابت دونفره"), CUP("جام هفته")
 }

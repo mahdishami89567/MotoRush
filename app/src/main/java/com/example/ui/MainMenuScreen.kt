@@ -114,7 +114,7 @@ fun MainMenuScreen(
                         maps.forEachIndexed { i,name -> FilterChip(track==31+i,{track=31+i},{Text(name)}) }
                     }
                     Text("نقشهٔ انتخابی • ${maps[track-31]}",color=CyberCyan)
-                    listOf(Ride.RACE,Ride.CHASE,Ride.FREE,Ride.ENDLESS).forEach { mode ->
+                    listOf(Ride.RACE,Ride.CHASE,Ride.PRACTICE,Ride.FREE,Ride.ENDLESS).forEach { mode ->
                         OutlinedButton(onClick={ close();onRide(mode,track) },modifier=Modifier.fillMaxWidth()){ Text(mode.title,color=TextPrimary) }
                     }
                     Text("سمت راست گاز، سمت چپ ترمز. برای تک‌چرخ همراه گاز دکمهٔ تک‌چرخ را نگه دار.",color=TextSecondary)

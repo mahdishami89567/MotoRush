@@ -23,9 +23,9 @@ data class MissionProgress(
 )
 
 enum class GraphicsQuality(val level: Int, val label: String) {
-    LOW(0, "کم"),
-    MEDIUM(1, "متوسط"),
-    HIGH(2, "زیاد"),
+    LOW(0, "سبک · ۳۰"),
+    MEDIUM(1, "متوسط · ۶۰"),
+    HIGH(2, "زیاد · ۶۰"),
 }
 
 data class GameSettings(
@@ -35,6 +35,7 @@ data class GameSettings(
     val graphicsQuality: GraphicsQuality = GraphicsQuality.HIGH,
     val controlSensitivity: Float = 1.0f,
     val languageCode: String = "fa",
+    val controlSize:Float=1f,
 )
 
 data class PlayerProgress(
@@ -111,7 +112,7 @@ data class PlayerProgress(
 }
 
 // Preserve local purchase balance and owned content when merging a cloud snapshot.
-fun PlayerProgress.mergeBackup(old: PlayerProgress): PlayerProgress {
+fun PlayerProgress.mergeBackup(old: PlayerProgress, restoreCoins:Boolean=false): PlayerProgress {
     val mergedRecords = (levelRecords.keys + old.levelRecords.keys).associateWith { level ->
         val a=levelRecords[level] ?: LevelRecord(level)
         val b=old.levelRecords[level] ?: LevelRecord(level)
@@ -119,7 +120,7 @@ fun PlayerProgress.mergeBackup(old: PlayerProgress): PlayerProgress {
         a.copy(completed=a.completed||b.completed,stars=maxOf(a.stars,b.stars),bestScore=maxOf(a.bestScore,b.bestScore),
             bestTimeSec=times.minOrNull() ?: 0f)
     }
-    return copy(coins=maxOf(coins,old.coins), highestUnlockedLevel=maxOf(highestUnlockedLevel,old.highestUnlockedLevel),
+    return copy(coins=if(restoreCoins)maxOf(coins,old.coins) else coins, highestUnlockedLevel=maxOf(highestUnlockedLevel,old.highestUnlockedLevel),
         unlockedBikeIds=unlockedBikeIds+old.unlockedBikeIds, unlockedCustomItems=unlockedCustomItems+old.unlockedCustomItems,
         bikeUpgrades=old.bikeUpgrades+bikeUpgrades, bikeCustomizations=old.bikeCustomizations+bikeCustomizations,
         levelRecords=mergedRecords, unlockedAchievements=unlockedAchievements+old.unlockedAchievements,
