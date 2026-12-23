@@ -112,7 +112,6 @@ class GameEngine(
     private var charge = 100f
     private var nitroTime = 0f
     private var checkpointX = 0f
-    private var laps = 0
     private var covered = 0f
     private var lastPaidDistance = 0f
     private var grace = 0f
@@ -218,7 +217,6 @@ class GameEngine(
 
     private fun continueRoad() {
         covered += level.finishX
-        laps++
         level = com.example.levels.LevelDefinitions.road(31 + ((level.levelNumber-31+5)%100))
         terrain = TerrainPhysics(level)
         physics = MotorcyclePhysics(terrain)
@@ -270,7 +268,6 @@ class GameEngine(
         slowTime = 0f
         slowedJump = false
         rank = 1
-        laps = 0
         covered = 0f
         policeX = -15f
         pursuitSpeed = 0f
@@ -583,6 +580,7 @@ class GameEngine(
         if (ride == Ride.FREE) {
             val keep = bike.stats
             bike.reset(checkpointX,terrain.sampleTerrainOnly(checkpointX).y,bike.spec,BikeUpgrades(),bike.customization)
+            camera.reset(checkpointX,bike.y,lastViewportW,lastViewportH)
             bike.stats = keep
             bike.vx = 7f
             return

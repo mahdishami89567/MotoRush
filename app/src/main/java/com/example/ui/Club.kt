@@ -113,7 +113,13 @@ class Club(private val app:Application, private val scope:CoroutineScope,
                     state=request("ride",JSONObject().put("action","sync").put("room",room))
                 }
                 notice="حریف آماده است"
-                delay(state.getLong("delay"))
+                val ms=state.getLong("delay")
+                var wait=ms
+                while(wait>0) {
+                    notice="شروع تا ${(wait+999)/1000} ثانیه"
+                    delay(minOf(1000L,wait))
+                    wait-=1000
+                }
                 ensureActive()
                 start()
                 notice=""

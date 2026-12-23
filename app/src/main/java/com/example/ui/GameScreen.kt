@@ -252,7 +252,7 @@ private fun GameplayHudOverlay(
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            text = "${hud.coinsCollected}/${hud.totalCoinsInLevel}",
+                            text = if (hud.ride==com.example.game.Ride.FREE || hud.ride==com.example.game.Ride.ENDLESS) hud.coinsCollected.toString() else "${hud.coinsCollected}/${hud.totalCoinsInLevel}",
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFamily),
                             color = TrophyGold,
                         )
@@ -388,7 +388,7 @@ private fun GameplayHudOverlay(
                         Text("نیترو ${hud.nitro}٪",style=MaterialTheme.typography.labelLarge)
                     }
                     Text(
-                        text = "${hud.speedKmh} ک‌م/س",
+                        text = "${hud.speedKmh} کیلومتر بر ساعت",
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFamily),
                         color = TextPrimary,
                         modifier = Modifier
@@ -633,7 +633,7 @@ private fun VictoryOverlay(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(hud.status.ifBlank { "پایان!" }, style = MaterialTheme.typography.displayMedium, color = VictoryEmerald)
-            Text("مرحلهٔ ${hud.levelNumber} • ${hud.levelTitle}", style = MaterialTheme.typography.titleMedium, color = TextSecondary)
+            Text(if (hud.ride==com.example.game.Ride.STORY) "مرحلهٔ ${hud.levelNumber} • ${hud.levelTitle}" else hud.ride.title, style = MaterialTheme.typography.titleMedium, color = TextSecondary)
 
             StarRow(earnedStars = hud.earnedStars, starSize = 42)
 

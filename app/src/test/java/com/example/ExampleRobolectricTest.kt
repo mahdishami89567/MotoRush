@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.flow.first
 import com.example.data.PlayerProgress
 import com.example.ui.GarageScreen
 import com.example.ui.LevelSelectionScreen
@@ -52,9 +53,8 @@ class ExampleRobolectricTest {
         composeRule.onNodeWithTag("play_button").assertIsDisplayed()
         composeRule.onNodeWithTag("levels_button").assertIsDisplayed()
         composeRule.onNodeWithTag("garage_button").assertIsDisplayed()
-        composeRule.onNodeWithTag("daily_rewards_button").assertIsDisplayed()
-        composeRule.onNodeWithTag("modes").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("profile_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("daily_rewards_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("profile_button").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("modes").performScrollTo().assertIsDisplayed()
     }
 
@@ -102,6 +102,26 @@ class ExampleRobolectricTest {
 @Config(sdk = [35])
 @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
 class BikeRenderTest {
+    @Test
+    fun receiptRetryAndProfileRoundTrip() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = com.example.data.PlayerDataStore(context)
+        kotlinx.coroutines.runBlocking {
+            val old = store.progressFlow.first()
+            val receipt = java.util.UUID.randomUUID().toString()
+            check(store.deliverOnce(receipt,500))
+            check(!store.deliverOnce(receipt,500))
+            assertEquals(old.coins+500,store.progressFlow.first().coins)
+            val modified = old.copy(riderName="مهدی",avatar=2,highestUnlockedLevel=129,wheelDay=123,chestCount=7)
+            val encoded = com.example.data.PlayerDataStore.encodeProgress(modified)
+            val decoded = com.example.data.PlayerDataStore.decodeProgress(encoded)
+            assertEquals(129,decoded.highestUnlockedLevel)
+            assertEquals("مهدی",decoded.riderName)
+            assertEquals(2,decoded.avatar)
+            assertEquals(7,decoded.chestCount)
+        }
+    }
+
     @Test
     fun renderCatalogAndCheckCamera() {
         val catalog = com.example.entities.MotorcycleCatalog.bikes

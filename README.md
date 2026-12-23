@@ -1,10 +1,10 @@
 # MotoRush (موتوراش)
 
-2D motorcycle stunt racing game for Android — custom physics, 30 levels across 6 biomes,
-15 motorcycles, including two free starter bikes, garage/upgrades, daily rewards, missions and achievements. Fully offline.
+2D motorcycle stunt racing game for Android — custom physics, 130 levels across 6 biomes,
+16 motorcycles, including two free starter bikes, garage/upgrades, daily rewards, missions and achievements. Offline play with an optional online club.
 Built with Kotlin + Jetpack Compose + custom Canvas renderer.
 
-**Package:** `ir.MotoRush` or `com.aistudio.motorush.kxmpzq` with `-PlegacyPackage=true` · **Version:** 1.2 (versionCode 3) · **minSdk 24 / targetSdk 36**
+**Package:** `ir.MotoRush` or `com.aistudio.motorush.kxmpzq` with `-PlegacyPackage=true` · **Version:** 2.0 (versionCode 5) · **minSdk 24 / targetSdk 36**
 
 ## Repository layout
 
@@ -20,7 +20,13 @@ BUILD.md             Detailed build/run guide for humans and AI assistants
 ## Quick install
 
 Archived English version 1.0: [`releases/MotoRush-v1.0-release.apk`](releases/MotoRush-v1.0-release.apk)
-Build 1.2 below for the Persian interface, Myket actions and redesigned motorcycles.
+Build 2.0 below for the Persian interface, Myket actions and redesigned motorcycles.
+
+## نسخهٔ ۲.۰
+
+از «مسابقه» به سواری آزاد، مسیر بی‌پایان، تعقیب پلیس و مسابقه با سه حریف بروید. پنج مسیر ویژه از ابتدا باز هستند. در گاراژ نمای سه‌بعدی را انتخاب کنید و برای چرخاندن موتور روی آن بکشید.
+
+در باشگاه آنلاین، کد دعوت برای مسابقهٔ دوستانه است. کد بازیابی پیشرفت بازی خصوصی است و نباید آن را برای حریف فرستاد. در جام هفتگی، امتیاز و نام نمایشی عمومی است.
 
 ## نسخهٔ ۱.۲
 
@@ -39,7 +45,7 @@ export KEYSTORE_PATH=$PWD/my-upload-key.jks
 # For an unsigned APK use -PlocalSigning=true.
 # To update the original com.aistudio.motorush.kxmpzq APK add -PlegacyPackage=true.
 ./gradlew assembleRelease --no-daemon
-# output: app/build/outputs/apk/release/app-release.apk
+# output: app/build/outputs/apk/{myket,bazaar}/release/
 ```
 
 See [BUILD.md](BUILD.md) for the full guide, SDK versions, and troubleshooting notes.
