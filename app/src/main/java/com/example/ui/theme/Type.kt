@@ -74,6 +74,7 @@ val MotoRushTypography = Typography(
         lineHeight = 18.sp,
         letterSpacing = 0.sp,
     ),
+    labelMedium = TextStyle(fontFamily = vazir, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp),
     labelSmall = TextStyle(
         fontFamily = JetBrainsMonoFamily,
         fontWeight = FontWeight.Bold,

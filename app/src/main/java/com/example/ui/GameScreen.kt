@@ -203,7 +203,7 @@ internal fun GameplayHudOverlay(
                 Column(Modifier.weight(1f)) {
                     Text(if(hud.ride==com.example.game.Ride.STORY) "مرحلهٔ ${hud.levelNumber}" else hud.ride.title,
                         style=MaterialTheme.typography.labelLarge,color=TextPrimary,maxLines=1,overflow=TextOverflow.Ellipsis)
-                    if(!short) Text(hud.environmentName,style=MaterialTheme.typography.labelSmall,color=TextSecondary,maxLines=1)
+                    Text("${"%.1f".format(hud.elapsedTimeSec)} ثانیه",style=MaterialTheme.typography.labelSmall,color=TextSecondary,maxLines=1)
                 }
                 Text("${hud.speedKmh} کیلومتر/ساعت",style=MaterialTheme.typography.labelMedium,color=CyberCyan,maxLines=1)
                 Row(verticalAlignment=Alignment.CenterVertically) {

@@ -122,7 +122,9 @@ fun GarageScreen(
 
     val bike = bikes[pagerState.currentPage]
     val isUnlocked = bike.id in progress.unlockedBikeIds
-    val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
+    val config = androidx.compose.ui.platform.LocalConfiguration.current
+    val compact = config.screenHeightDp < 480
+    val wide = config.screenWidthDp >= 600 && config.screenWidthDp > config.screenHeightDp
     val isSelected = bike.id == progress.selectedBikeId
     val upgrades = progress.bikeUpgrades[bike.id] ?: BikeUpgrades()
     val customization = progress.customizationFor(bike.id)
@@ -137,27 +139,8 @@ fun GarageScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(MidnightNavy, DeepCarbon)))
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .navigationBarsPadding(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Column(modifier = Modifier.widthIn(max = 720.dp)) {
-            ArcadeTopBar(
-                title = "گاراژ موتورها",
-                coins = progress.coins,
-                onBack = onBack,
-            )
-
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
-            ) {
+    val bikePanel: @Composable (Modifier) -> Unit = { modifier ->
+        Column(modifier,verticalArrangement=Arrangement.spacedBy(6.dp)) {
                 // Swipeable HorizontalPager for all 12 motorcycles
                 Box(
                     modifier = Modifier
@@ -171,7 +154,7 @@ fun GarageScreen(
                             color = if (isSelected) VictoryEmerald.copy(alpha = 0.65f) else CardBorder,
                             shape = RoundedCornerShape(24.dp),
                         )
-                        .padding(14.dp),
+                        .padding(if(compact) 8.dp else 14.dp),
                 ) {
                     Column {
                         // Top bike info + lock/equipped badge + pagination arrows
@@ -245,7 +228,7 @@ fun GarageScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(if(compact) 150.dp else 222.dp)
+                                    .height(if(compact) 126.dp else 222.dp)
                                     .scale(if (page == pagerState.currentPage) pulseScale.value else 1f),
                             ) {
                                 BikePreviewCanvas(
@@ -340,12 +323,14 @@ fun GarageScreen(
                     }
                 }
 
-                Spacer(Modifier.height(12.dp))
-
                 OutlinedButton(onClick={onTrial(bike.id)},modifier=Modifier.fillMaxWidth()) {
-                    Text("تست رایگان این موتور در پیست")
+                    Text("تست رایگان موتور")
                 }
 
+        }
+    }
+    val tuningPanel: @Composable (Modifier) -> Unit = { modifier ->
+        Column(modifier) {
                 // Tabs: Upgrades | Paint & Skins | Rider & FX
                 TabRow(
                     selectedTabIndex = selectedTab,
@@ -376,7 +361,7 @@ fun GarageScreen(
                     Tab(
                         selected = selectedTab == 2,
                         onClick = { selectedTab = 2 },
-                        text = { Text("لباس و جلوه‌ها", style = MaterialTheme.typography.labelLarge) },
+                        text = { Text("لباس و جلوه", style = MaterialTheme.typography.labelLarge) },
                         icon = { Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     )
                 }
@@ -412,7 +397,25 @@ fun GarageScreen(
                     )
                 }
 
-                Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(12.dp))
+        }
+    }
+    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(MidnightNavy,DeepCarbon)))
+        .windowInsetsPadding(WindowInsets.safeDrawing),horizontalAlignment=Alignment.CenterHorizontally) {
+        Column(Modifier.widthIn(max=if(wide) 1000.dp else 720.dp).fillMaxWidth()) {
+            ArcadeTopBar(title="گاراژ",coins=progress.coins,onBack=onBack)
+            if(wide) {
+                Row(Modifier.weight(1f).fillMaxWidth().padding(horizontal=12.dp),
+                    horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                    bikePanel(Modifier.weight(1f).verticalScroll(rememberScrollState()))
+                    tuningPanel(Modifier.weight(1f).verticalScroll(rememberScrollState()))
+                }
+            } else {
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+                    .padding(horizontal=14.dp,vertical=6.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                    bikePanel(Modifier.fillMaxWidth())
+                    tuningPanel(Modifier.fillMaxWidth())
+                }
             }
         }
     }

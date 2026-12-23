@@ -332,7 +332,10 @@ class GameEngine(
 
     fun updateViewport(width: Int, height: Int) {
         if (width > 0 && height > 0) {
-            if(width!=lastViewportW || height!=lastViewportH) clearControls()
+            if(width!=lastViewportW || height!=lastViewportH) {
+                clearControls()
+                camera.reset(bike.x,bike.y,width,height)
+            }
             lastViewportW = width
             lastViewportH = height
         }
