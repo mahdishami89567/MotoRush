@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.example.data.PlayerProgress
 import com.example.entities.MotorcycleCatalog
 import com.example.game.Ride
@@ -31,7 +32,7 @@ private val faces=listOf("🦊","🐯","🦅","🐺","🐲")
 @Composable
 private fun RowScope.Tile(name:String,icon:ImageVector,tag:String,action:()->Unit) {
     Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(ElevatedCard)
-        .clickable(onClick=action).testTag(tag).padding(vertical=14.dp),
+        .clickable(onClick=action).testTag(tag).padding(vertical=10.dp),
         horizontalAlignment=Alignment.CenterHorizontally) {
         Icon(icon,null,tint=CyberCyan)
         Text(name,style=MaterialTheme.typography.labelLarge,color=TextPrimary)
@@ -44,7 +45,7 @@ fun MainMenuScreen(
     onGarageClick:()->Unit, onDailyRewardsClick:()->Unit, onMissionsClick:()->Unit,
     onProfileClick:()->Unit, onSettingsClick:()->Unit,
     onRide:(Ride,Int)->Unit={_,_->}, onBonus:(Boolean,Int)->Unit={_,_->},
-    onRider:(String,Int)->Unit={_,_->}, club:Club?=null, onWorld:()->Unit={}
+    onRider:(String,Int)->Unit={_,_->}, club:Club?=null
 ) {
     val bike=MotorcycleCatalog.byId(progress.selectedBikeId)
     var pane by remember { mutableStateOf("") }
@@ -55,54 +56,71 @@ fun MainMenuScreen(
     var secret by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf("") }
     fun close() {
-        if(pane=="دونفره" || pane=="درگ آنلاین") { club?.stopMatch();club?.leaveRace() }
+        if(pane=="درگ آنلاین") club?.leaveRace()
         pane=""
         code=""
         secret=false
         confirm=""
     }
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF192B45),MidnightNavy,DeepCarbon)))
+    BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF192B45),MidnightNavy,DeepCarbon)))
         .windowInsetsPadding(WindowInsets.safeDrawing),contentAlignment=Alignment.Center) {
-        Column(Modifier.widthIn(max=540.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp),
-            verticalArrangement=Arrangement.spacedBy(12.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+        val wide = maxWidth >= 540.dp && maxWidth > maxHeight
+        val compact = maxHeight < 620.dp
+        val hero: @Composable (Modifier) -> Unit = { modifier ->
+            Column(modifier, horizontalAlignment=Alignment.CenterHorizontally,
+                verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                Text("موتوراش",style=MaterialTheme.typography.headlineLarge,color=TextPrimary)
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Brush.radialGradient(
+                    listOf(Color(bike.defaultAccentColor).copy(alpha=0.22f),Color.Transparent))).clickable(onClick=onGarageClick)) {
+                    BikePreviewCanvas(bike,progress.customizationFor(bike.id),Modifier.fillMaxWidth()
+                        .height(if(wide) 144.dp else if(compact) 160.dp else 220.dp),animateIdle=false)
+                }
+                Text(bike.name,style=MaterialTheme.typography.titleMedium,color=TextSecondary,maxLines=1)
+            }
+        }
+        val actions: @Composable (Modifier) -> Unit = { modifier ->
+            Column(modifier, verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                Button(onClick={onPlayClick(progress.highestUnlockedLevel)},modifier=Modifier.fillMaxWidth().height(56.dp).testTag("play_button"),
+                    shape=RoundedCornerShape(16.dp)) {
+                    Text("شروع مرحلهٔ ${progress.highestUnlockedLevel}",style=MaterialTheme.typography.titleLarge)
+                }
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    Tile("مراحل",Icons.Rounded.Flag,"levels_button",onLevelsClick)
+                    Tile("گاراژ",Icons.Rounded.TwoWheeler,"garage_button",onGarageClick)
+                    Tile("مسابقه",Icons.Rounded.SportsScore,"modes"){pane="مسابقه"}
+                }
+                OutlinedButton(onClick={pane="باشگاه آنلاین";club?.notice=""},modifier=Modifier.fillMaxWidth().height(48.dp).testTag("online_button")) {
+                    Text("مسابقه آنلاین",color=CyberCyan)
+                }
+                TextButton(onClick={pane="جایزه‌ها"},modifier=Modifier.fillMaxWidth().testTag("daily_rewards_button")) {
+                    Text(if(progress.wheelDay<RewardManager.currentEpochDay()) "دریافت جایزهٔ امروز" else "جایزه‌ها",color=TrophyGold)
+                }
+            }
+        }
+        Column(Modifier.widthIn(max=if(wide) 900.dp else 540.dp).fillMaxWidth().verticalScroll(rememberScrollState())
+            .padding(horizontal=16.dp,vertical=if(wide) 6.dp else 12.dp),
+            verticalArrangement=Arrangement.spacedBy(if(wide) 6.dp else 12.dp),horizontalAlignment=Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                 TextButton(onClick={ nickname=progress.riderName; avatar=progress.avatar; pane="راننده" },modifier=Modifier.weight(1f).testTag("profile_button")) {
-                    Text("${faces[progress.avatar]}  ${progress.riderName}",color=TextPrimary,maxLines=1)
+                    Text("${faces[progress.avatar.coerceIn(faces.indices)]}  ${progress.riderName}",color=TextPrimary,maxLines=1)
                 }
                 CoinBadge(coins=progress.coins,onClick={pane="سکه‌ها"})
                 IconButton(onClick=onSettingsClick,modifier=Modifier.testTag("settings_button")) {
                     Icon(Icons.Rounded.Settings,"تنظیمات",tint=TextSecondary)
                 }
             }
-            Text("موتوراش",style=MaterialTheme.typography.displayMedium,color=TextPrimary)
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Brush.radialGradient(
-                listOf(Color(bike.defaultAccentColor).copy(alpha=0.22f),Color.Transparent))).clickable(onClick=onGarageClick)) {
-                BikePreviewCanvas(bike,progress.customizationFor(bike.id),Modifier.fillMaxWidth().height(235.dp))
-            }
-            Text(bike.name,style=MaterialTheme.typography.titleMedium,color=TextSecondary)
-            Button(onClick={onPlayClick(progress.highestUnlockedLevel)},modifier=Modifier.fillMaxWidth().height(60.dp).testTag("play_button"),
-                shape=RoundedCornerShape(18.dp)) {
-                Text("شروع مرحلهٔ ${progress.highestUnlockedLevel}",style=MaterialTheme.typography.titleLarge)
-            }
-            OutlinedButton(onClick=onWorld,modifier=Modifier.fillMaxWidth().height(54.dp)) {
-                Text("سواری سه‌بعدی",style=MaterialTheme.typography.titleLarge,color=CyberCyan)
-            }
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(9.dp)) {
-                Tile("مراحل",Icons.Rounded.Flag,"levels_button",onLevelsClick)
-                Tile("گاراژ",Icons.Rounded.TwoWheeler,"garage_button",onGarageClick)
-                Tile("مسابقه",Icons.Rounded.SportsScore,"modes"){pane="مسابقه"}
-            }
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly) {
-                TextButton(onClick={pane="جایزه‌ها"},modifier=Modifier.testTag("daily_rewards_button")) {
-                    Text(if(progress.wheelDay<RewardManager.currentEpochDay()) "جایزهٔ امروز ●" else "جایزه‌ها",color=TrophyGold)
-                }
-                TextButton(onClick={pane="باشگاه آنلاین";club?.notice=""}){Text("باشگاه آنلاین",color=CyberCyan)}
+            if(wide) Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(20.dp)) {
+                hero(Modifier.weight(1f))
+                actions(Modifier.weight(1f))
+            } else {
+                hero(Modifier.fillMaxWidth())
+                actions(Modifier.fillMaxWidth())
             }
         }
     }
-    if(pane.isNotBlank()) Dialog(onDismissRequest={close()}) {
-        Column(Modifier.clip(RoundedCornerShape(24.dp)).background(DeepCarbon).fillMaxWidth()
-            .verticalScroll(rememberScrollState()).padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally,
+    if(pane.isNotBlank()) Dialog(onDismissRequest={close()},properties=DialogProperties(usePlatformDefaultWidth=false)) {
+        Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp).widthIn(max=540.dp).fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp)).background(DeepCarbon).verticalScroll(rememberScrollState()).padding(16.dp),horizontalAlignment=Alignment.CenterHorizontally,
             verticalArrangement=Arrangement.spacedBy(9.dp)) {
             Text(pane,style=MaterialTheme.typography.headlineMedium,color=TextPrimary)
             when(pane) {
@@ -116,11 +134,9 @@ fun MainMenuScreen(
                     Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                         maps.forEachIndexed { i,name -> FilterChip(track==31+i,{track=31+i},{Text(name)}) }
                     }
-                    Text("نقشهٔ انتخابی • ${maps[track-31]}",color=CyberCyan)
                     listOf(Ride.RACE,Ride.CHASE,Ride.PRACTICE,Ride.FREE,Ride.ENDLESS).forEach { mode ->
                         OutlinedButton(onClick={ close();onRide(mode,track) },modifier=Modifier.fillMaxWidth()){ Text(mode.title,color=TextPrimary) }
                     }
-                    Text("سمت راست گاز، سمت چپ ترمز. برای تک‌چرخ همراه گاز دکمهٔ تک‌چرخ را نگه دار.",color=TextSecondary)
                 }
                 "جایزه‌ها" -> {
                     PrizeWheel(progress,onBonus)
@@ -148,15 +164,6 @@ fun MainMenuScreen(
                     Button({pane="درگ آنلاین";club.notice=""}){Text("ورود به مسابقه")}
                     Text(club.ranking,color=TextPrimary)
                 }
-                "دونفره" -> if(club!=null) {
-                    if (club.room.isNotEmpty()) SelectionContainer {Text(club.room,color=TrophyGold,style=MaterialTheme.typography.headlineLarge)}
-                    else {
-                        fun launchRace() { pane="";onRide(Ride.DUEL,31) }
-                        Button({club.connect(null,::launchRace)}){Text("ساخت اتاق")}
-                        OutlinedTextField(code,{code=it.trim().lowercase().take(8)},label={Text("کد دعوت")},singleLine=true)
-                        OutlinedButton({club.connect(code,::launchRace)},enabled=code.length==8){Text("ورود به اتاق",color=CyberCyan)}
-                    }
-                }
                 "دوستان و تیم" -> if(club!=null) { SocialPanel(club,progress.riderName) }
                 "درگ آنلاین" -> if(club!=null) {
                     OnlineDragPanel(club,progress.riderName)
@@ -175,7 +182,7 @@ fun MainMenuScreen(
                     }
                 }
             }
-            if (club!=null && pane in listOf("ذخیرهٔ ابری","دونفره","جام هفته")) Text(club.notice,color=CyberCyan)
+            if (club!=null && pane in listOf("ذخیرهٔ ابری","جام هفته")) Text(club.notice,color=CyberCyan)
             TextButton({close()}) { Text("بستن",color=TextSecondary) }
         }
     }

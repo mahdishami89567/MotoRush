@@ -7,6 +7,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -123,6 +128,8 @@ fun GameScreen(
             GameplayHudOverlay(
                 hud = hud,
                 onNitro = engine::boost,
+                onGasChange = { engine.throttleHeld = it },
+                onBrakeChange = { engine.brakeHeld = it },
                 onPause = { engine.pause() },
                 onTiltBackChange = { held -> engine.tiltBackHeld = held },
                 onTiltFrontChange = { held -> engine.tiltFrontHeld = held },
@@ -175,288 +182,87 @@ fun GameScreen(
 }
 
 @Composable
-private fun GameplayHudOverlay(
+internal fun GameplayHudOverlay(
     hud: GameHudState,
     onNitro: () -> Unit,
     onPause: () -> Unit,
+    onGasChange: (Boolean) -> Unit,
+    onBrakeChange: (Boolean) -> Unit,
     onTiltBackChange: (Boolean) -> Unit,
     onTiltFrontChange: (Boolean) -> Unit,
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .navigationBarsPadding()
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-    ) {
-        // Top HUD Strip
-        Column(modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                // Level & Biome pill
-                Column(
-                    modifier = Modifier.weight(1f,fill=false)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(MidnightNavy.copy(alpha = 0.72f))
-                        .border(1.dp, CardBorder.copy(alpha = 0.7f), RoundedCornerShape(14.dp))
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                ) {
-                    Text(
-                        text = if(hud.ride==com.example.game.Ride.STORY) "مرحلهٔ ${hud.levelNumber}" else hud.ride.title,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = TextPrimary,
-                    )
-                    Text(
-                        text = hud.environmentName,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = CyberCyan,
-                    )
+    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
+        .padding(horizontal=10.dp,vertical=6.dp)) {
+        val short = maxHeight < 440.dp
+        val wide = maxWidth >= 540.dp
+        Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().widthIn(max=900.dp),
+            verticalArrangement=Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MidnightNavy.copy(alpha=.82f))
+                .padding(start=8.dp,end=2.dp),verticalAlignment=Alignment.CenterVertically,
+                horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(if(hud.ride==com.example.game.Ride.STORY) "مرحلهٔ ${hud.levelNumber}" else hud.ride.title,
+                        style=MaterialTheme.typography.labelLarge,color=TextPrimary,maxLines=1,overflow=TextOverflow.Ellipsis)
+                    if(!short) Text(hud.environmentName,style=MaterialTheme.typography.labelSmall,color=TextSecondary,maxLines=1)
                 }
-
-                // Timer + Coins + Combo + Pause
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    if (hud.comboMultiplier > 1) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(TurboOrange)
-                                .padding(horizontal = 10.dp, vertical = 6.dp),
-                        ) {
-                            Text(
-                                text = "x${hud.comboMultiplier}",
-                                style = MaterialTheme.typography.labelLarge.copy(fontFamily = JetBrainsMonoFamily),
-                                color = TextPrimary,
-                            )
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MidnightNavy.copy(alpha = 0.72f))
-                            .border(1.dp, TrophyGold.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
-                            .padding(horizontal = 10.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.MonetizationOn,
-                            contentDescription = "سکه",
-                            tint = TrophyGold,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            text = if (hud.ride==com.example.game.Ride.FREE || hud.ride==com.example.game.Ride.ENDLESS) hud.coinsCollected.toString() else "${hud.coinsCollected}/${hud.totalCoinsInLevel}",
-                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFamily),
-                            color = TrophyGold,
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MidnightNavy.copy(alpha = 0.72f))
-                            .border(1.dp, CardBorder, RoundedCornerShape(12.dp))
-                            .padding(horizontal = 10.dp, vertical = 7.dp),
-                    ) {
-                        Text(
-                            text = "${"%.1f".format(hud.elapsedTimeSec)} ثانیه",
-                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFamily),
-                            color = TextPrimary,
-                        )
-                    }
-
-                    IconButton(
-                        onClick = onPause,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .background(MidnightNavy.copy(alpha = 0.8f))
-                            .border(1.dp, CardBorder, CircleShape)
-                            .testTag("pause_button"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Pause,
-                            contentDescription = "مکث",
-                            tint = TextPrimary,
-                        )
-                    }
+                Text("${hud.speedKmh} کیلومتر/ساعت",style=MaterialTheme.typography.labelMedium,color=CyberCyan,maxLines=1)
+                Row(verticalAlignment=Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.MonetizationOn,"سکه",tint=TrophyGold,modifier=Modifier.size(16.dp))
+                    Text(hud.coinsCollected.toString(),style=MaterialTheme.typography.labelMedium,color=TrophyGold)
+                }
+                IconButton(onClick=onPause,modifier=Modifier.size(48.dp).testTag("pause_button")) {
+                    Icon(Icons.Rounded.Pause,"مکث",tint=TextPrimary)
                 }
             }
-
-            if (hud.status.isNotBlank()) Text(hud.status, color=TrophyGold,style=MaterialTheme.typography.labelLarge)
-            Spacer(Modifier.height(6.dp))
-
-            // Track Progress Indicator
-            LinearProgressIndicator(
-                progress = { hud.progressFraction },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(5.dp)
-                    .clip(RoundedCornerShape(50)),
-                color = TurboOrange,
-                trackColor = MidnightNavy.copy(alpha = 0.55f),
-            )
-
-            if (hud.isTutorial && (hud.tutorialStep != TutorialStep.COMPLETED || hud.elapsedTimeSec < 12f)) {
-                Spacer(Modifier.height(10.dp))
-                val accent = when (hud.tutorialStep) {
-                    TutorialStep.ACCELERATE -> TurboOrange
-                    TutorialStep.BRAKE -> CrashCrimson
-                    TutorialStep.AIR_FLIPS -> CyberCyan
-                    TutorialStep.COMPLETED -> VictoryEmerald
-                }
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MidnightNavy.copy(alpha = 0.86f))
-                        .border(1.5.dp, accent, RoundedCornerShape(16.dp))
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = hud.tutorialStep.headline,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = accent,
-                    )
-                    Text(
-                        text = hud.tutorialStep.detail,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextPrimary,
-                    )
-                }
+            LinearProgressIndicator(progress={hud.progressFraction}, modifier=Modifier.fillMaxWidth()
+                .height(4.dp).clip(RoundedCornerShape(8.dp)),color=TurboOrange,trackColor=MidnightNavy.copy(alpha=.65f))
+            if(hud.status.isNotBlank())Text(hud.status,color=TrophyGold,style=MaterialTheme.typography.labelMedium,
+                maxLines=1,overflow=TextOverflow.Ellipsis)
+            if(hud.isTutorial && (hud.tutorialStep!=TutorialStep.COMPLETED||hud.elapsedTimeSec<12f)){
+                Text(hud.tutorialStep.detail,modifier=Modifier.align(Alignment.CenterHorizontally)
+                    .widthIn(max=440.dp).clip(RoundedCornerShape(12.dp)).background(MidnightNavy.copy(alpha=.88f)).padding(7.dp),
+                    color=TextPrimary,style=MaterialTheme.typography.labelMedium,maxLines=2,overflow=TextOverflow.Ellipsis)
             }
         }
-
-        // Bottom Controls Bar: Air Flip Hold Buttons (Left) + Non-consuming Gas/Brake Touch Indicators
-        // Touch regions are physical coordinates, independent of the menu language.
         androidx.compose.runtime.CompositionLocalProvider(
             androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
         ) {
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                // Left: Air Rotation Hold Buttons + Brake indicator
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        HoldTiltButton(
-                            label = if (hud.isAirborne) "عقب" else "تک‌چرخ",
-                            icon = Icons.AutoMirrored.Rounded.RotateLeft,
-                            active = hud.activeTiltBack,
-                            accent = CyberCyan,
-                            testTag = "tilt_back_button",
-                            onHeldChange = onTiltBackChange,
-                            controlSize=hud.controlSize,
-                        )
-                        HoldTiltButton(
-                            label = "جلو",
-                            icon = Icons.AutoMirrored.Rounded.RotateRight,
-                            active = hud.activeTiltFront,
-                            accent = TrophyGold,
-                            testTag = "tilt_front_button",
-                            onHeldChange = onTiltFrontChange,
-                            controlSize=hud.controlSize,
-                        )
-                    }
-                    // Visual Brake Zone indicator (passes touch through to GameView left half)
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(
-                                if (hud.activeBrake) CrashCrimson.copy(alpha = 0.65f)
-                                else MidnightNavy.copy(alpha = 0.45f)
-                            )
-                            .border(1.dp, CrashCrimson.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
-                            .padding(horizontal = 18.dp, vertical = 10.dp),
-                    ) {
-                        Text("ترمز", style = MaterialTheme.typography.labelSmall, color = TextPrimary)
+            val h=((if(short) 52f else 58f)*hud.controlSize.coerceIn(.85f,1.2f)).coerceAtLeast(48f)
+            Row(Modifier.align(Alignment.BottomCenter).widthIn(max=if(wide) 900.dp else 520.dp).fillMaxWidth(),
+                horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically) {
+                HoldDriveButton("ترمز",hud.activeBrake,CrashCrimson,"brake_button",Modifier.weight(1.1f).height(h.dp),onBrakeChange)
+                HoldDriveButton(if(hud.isAirborne) "عقب" else "تک‌چرخ",hud.activeTiltBack,CyberCyan,"tilt_back_button",Modifier.weight(1f).height(h.dp),onTiltBackChange)
+                HoldDriveButton("جلو",hud.activeTiltFront,TrophyGold,"tilt_front_button",Modifier.weight(1f).height(h.dp),onTiltFrontChange)
+                androidx.compose.material3.FilledTonalButton(onClick=onNitro,enabled=hud.nitro>=50,
+                    modifier=Modifier.weight(1f).height(h.dp).testTag("nitro"),
+                    contentPadding=androidx.compose.foundation.layout.PaddingValues(0.dp),shape=RoundedCornerShape(12.dp)) {
+                    Column(horizontalAlignment=Alignment.CenterHorizontally) {
+                        Text("نیترو",style=MaterialTheme.typography.labelSmall,maxLines=1)
+                        Text("${hud.nitro}٪",style=MaterialTheme.typography.labelSmall,maxLines=1)
                     }
                 }
-
-                // Right: Speedometer + Visual Gas Zone indicator (passes touch through to GameView right half)
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Button(onClick=onNitro,enabled=hud.nitro>=50,modifier=Modifier.testTag("nitro")) {
-                        Text("نیترو ${hud.nitro}٪",style=MaterialTheme.typography.labelLarge)
-                    }
-                    Text(
-                        text = "${hud.speedKmh} کیلومتر بر ساعت",
-                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFamily),
-                        color = TextPrimary,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(MidnightNavy.copy(alpha = 0.6f))
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
-                    )
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(
-                                if (hud.activeThrottle) TurboOrange.copy(alpha = 0.78f)
-                                else MidnightNavy.copy(alpha = 0.48f)
-                            )
-                            .border(1.5.dp, TurboOrange.copy(alpha = 0.75f), RoundedCornerShape(16.dp))
-                            .padding(horizontal = 22.dp, vertical = 12.dp),
-                    ) {
-                        Text("گاز", style = MaterialTheme.typography.labelLarge, color = TextPrimary)
-                    }
-                }
+                HoldDriveButton("گاز",hud.activeThrottle,TurboOrange,"gas_button",Modifier.weight(1.2f).height(h.dp),onGasChange)
             }
         }
     }
 }
 
 @Composable
-private fun HoldTiltButton(
-    label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    active: Boolean,
-    accent: Color,
-    testTag: String,
-    onHeldChange: (Boolean) -> Unit,
-    controlSize:Float=1f,
-) {
-    Column(
-        modifier = Modifier
-            .size(width = (72*controlSize).dp, height = (64*controlSize).dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(if (active) accent.copy(alpha = 0.85f) else MidnightNavy.copy(alpha = 0.72f))
-            .border(1.5.dp, accent, RoundedCornerShape(16.dp))
-            .pointerInput(Unit) {
+private fun HoldDriveButton(label:String,active:Boolean,accent:Color,tag:String,modifier:Modifier,onHeldChange:(Boolean)->Unit) {
+    val callback by rememberUpdatedState(onHeldChange)
+    Box(modifier.clip(RoundedCornerShape(12.dp)).background(if(active)accent else MidnightNavy.copy(alpha=.82f))
+        .border(1.dp,accent,RoundedCornerShape(12.dp)).testTag(tag).pointerInput(Unit) {
+            try {
                 awaitPointerEventScope {
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        val anyPressed = event.changes.any { it.pressed }
-                        onHeldChange(anyPressed && event.type != PointerEventType.Exit)
-                        event.changes.forEach { it.consume() }
+                    while(true){
+                        val event=awaitPointerEvent()
+                        callback(event.changes.any{it.pressed} && event.type!=PointerEventType.Exit)
+                        event.changes.forEach{it.consume()}
                     }
                 }
-            }
-            .testTag(testTag),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = if (active) MidnightNavy else accent,
-            modifier = Modifier.size(26.dp),
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = if (active) MidnightNavy else TextPrimary,
-        )
+            } finally {callback(false)}
+        },contentAlignment=Alignment.Center) {
+        Text(label,style=MaterialTheme.typography.labelMedium,color=if(active)MidnightNavy else TextPrimary,maxLines=1)
     }
 }
 
@@ -470,17 +276,20 @@ private fun PauseOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MidnightNavy.copy(alpha = 0.78f)),
+            .background(MidnightNavy.copy(alpha = 0.78f))
+            .windowInsetsPadding(WindowInsets.safeDrawing),
         contentAlignment = Alignment.Center,
     ) {
         Column(
             modifier = Modifier
                 .widthIn(max = 380.dp)
-                .padding(24.dp)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(12.dp)
                 .clip(RoundedCornerShape(24.dp))
                 .background(ElevatedCard)
                 .border(1.5.dp, CyberCyan.copy(alpha = 0.5f), RoundedCornerShape(24.dp))
-                .padding(24.dp),
+                .padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -533,17 +342,20 @@ private fun GameOverOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MidnightNavy.copy(alpha = 0.80f)),
+            .background(MidnightNavy.copy(alpha = 0.80f))
+            .windowInsetsPadding(WindowInsets.safeDrawing),
         contentAlignment = Alignment.Center,
     ) {
         Column(
             modifier = Modifier
                 .widthIn(max = 400.dp)
-                .padding(24.dp)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(12.dp)
                 .clip(RoundedCornerShape(26.dp))
                 .background(ElevatedCard)
                 .border(2.dp, CrashCrimson, RoundedCornerShape(26.dp))
-                .padding(24.dp),
+                .padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -621,17 +433,20 @@ private fun VictoryOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MidnightNavy.copy(alpha = 0.80f)),
+            .background(MidnightNavy.copy(alpha = 0.80f))
+            .windowInsetsPadding(WindowInsets.safeDrawing),
         contentAlignment = Alignment.Center,
     ) {
         Column(
             modifier = Modifier
                 .widthIn(max = 420.dp)
-                .padding(22.dp)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(12.dp)
                 .clip(RoundedCornerShape(26.dp))
                 .background(ElevatedCard)
                 .border(2.dp, TrophyGold, RoundedCornerShape(26.dp))
-                .padding(22.dp),
+                .padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -651,8 +466,7 @@ private fun VictoryOverlay(
                 VictoryStatLine("زمان پایان", "${"%.2f".format(hud.elapsedTimeSec)} ثانیه", CyberCyan)
                 VictoryStatLine("امتیاز نهایی", "${hud.score} امتیاز", TextPrimary)
                 VictoryStatLine("سکه‌های مسیر", "${hud.coinsCollected}/${hud.totalCoinsInLevel}", TrophyGold)
-                VictoryStatLine("حرکات موفق", "${hud.stuntCount}", TurboOrange)
-                VictoryStatLine("کل سکه‌ها", "+${hud.totalEarnedCoins}", TrophyGold)
+                                VictoryStatLine("کل سکه‌ها", "+${hud.totalEarnedCoins}", TrophyGold)
             }
 
             if (hasNext) {

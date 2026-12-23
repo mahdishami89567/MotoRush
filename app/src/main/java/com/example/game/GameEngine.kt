@@ -82,6 +82,8 @@ class GameEngine(
 
     @Volatile var throttleHeld: Boolean = false
     @Volatile var brakeHeld: Boolean = false
+    @Volatile var touchThrottleHeld: Boolean = false
+    @Volatile var touchBrakeHeld: Boolean = false
     @Volatile var tiltBackHeld: Boolean = false
     @Volatile var tiltFrontHeld: Boolean = false
     @Volatile var dragTiltInput: Float = 0f
@@ -207,10 +209,7 @@ class GameEngine(
         camera.reset(checkpointX,bike.y,lastViewportW,lastViewportH)
         policeX = checkpointX-14f
         grace = 1.5f
-        throttleHeld = false
-        brakeHeld = false
-        tiltBackHeld = false
-        tiltFrontHeld = false
+        clearControls()
         phase = PlayPhase.PLAYING
         soundManager.startEngineLoop()
         emitHudSnapshot(crashReason = "")
@@ -297,10 +296,7 @@ class GameEngine(
         crashReported = false
         victoryReported = false
         wasAirbornePrev = false
-        throttleHeld = false
-        brakeHeld = false
-        tiltBackHeld = false
-        tiltFrontHeld = false
+        clearControls()
         dragTiltInput = 0f
 
         tutorialActive = showInteractiveTutorial
@@ -312,7 +308,13 @@ class GameEngine(
         emitHudSnapshot("", 0, 0)
     }
 
+    fun clearControls() {
+        throttleHeld=false; brakeHeld=false; touchThrottleHeld=false; touchBrakeHeld=false
+        tiltBackHeld=false; tiltFrontHeld=false; dragTiltInput=0f
+    }
+
     fun pause() {
+        clearControls()
         if (phase == PlayPhase.PLAYING) {
             phase = PlayPhase.PAUSED
             soundManager.pauseEngineLoop()
@@ -330,6 +332,7 @@ class GameEngine(
 
     fun updateViewport(width: Int, height: Int) {
         if (width > 0 && height > 0) {
+            if(width!=lastViewportW || height!=lastViewportH) clearControls()
             lastViewportW = width
             lastViewportH = height
         }
@@ -360,8 +363,8 @@ class GameEngine(
         if (boostCooldownSec > 0f) boostCooldownSec -= clampedDt
         if (bounceCooldownSec > 0f) bounceCooldownSec -= clampedDt
 
-        val throttle = if (throttleHeld && phase == PlayPhase.PLAYING) 1f else 0f
-        val brake = if (brakeHeld && phase == PlayPhase.PLAYING) 1f else 0f
+        val throttle = if ((throttleHeld || touchThrottleHeld) && phase == PlayPhase.PLAYING) 1f else 0f
+        val brake = if ((brakeHeld || touchBrakeHeld) && phase == PlayPhase.PLAYING) 1f else 0f
         val buttonTilt = (if (tiltBackHeld) 1f else 0f) - (if (tiltFrontHeld) 1f else 0f)
         val airTilt = (buttonTilt + dragTiltInput).coerceIn(-1.2f, 1.2f)
 
@@ -728,8 +731,8 @@ class GameEngine(
             crashReason = crashReason,
             isAirborne = bike.isAirborne,
             controlSize=controlSize,
-            activeThrottle = throttleHeld,
-            activeBrake = brakeHeld,
+            activeThrottle = throttleHeld || touchThrottleHeld,
+            activeBrake = brakeHeld || touchBrakeHeld,
             activeTiltBack = tiltBackHeld,
             activeTiltFront = tiltFrontHeld,
         )

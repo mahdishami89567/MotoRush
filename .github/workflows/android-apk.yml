@@ -43,7 +43,7 @@ jobs:
 
       - name: Check camera and render motorcycle previews
         if: matrix.store == 'Myket'
-        run: ./gradlew --no-daemon :app:testMyketDebugUnitTest -PlocalSigning=true --tests com.example.BikeRenderTest --tests com.example.MotoRushUnitTest.all130LevelsAreValidAndSpan6Environments --stacktrace
+        run: ./gradlew --no-daemon :app:testMyketDebugUnitTest -PlocalSigning=true --tests com.example.BikeRenderTest --tests com.example.ResponsiveUiTest --tests com.example.MotoRushUnitTest.all130LevelsAreValidAndSpan6Environments --stacktrace
       - uses: actions/upload-artifact@v4
         if: matrix.store == 'Myket'
         with:

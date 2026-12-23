@@ -49,11 +49,13 @@ class GameView @JvmOverloads constructor(
 
     override fun onDetachedFromWindow() {
         gameLoop.stop()
+        engine?.clearControls()
         super.onDetachedFromWindow()
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
+        dragPointerId = MotionEvent.INVALID_POINTER_ID
         engine?.updateViewport(w, h)
     }
 
@@ -115,8 +117,8 @@ class GameView @JvmOverloads constructor(
                 }
             }
         }
-        eng.throttleHeld = rightHeld
-        eng.brakeHeld = leftHeld
+        eng.touchThrottleHeld = rightHeld
+        eng.touchBrakeHeld = leftHeld
         return true
     }
 }

@@ -122,14 +122,12 @@ fun GarageScreen(
 
     val bike = bikes[pagerState.currentPage]
     val isUnlocked = bike.id in progress.unlockedBikeIds
+    val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
     val isSelected = bike.id == progress.selectedBikeId
     val upgrades = progress.bikeUpgrades[bike.id] ?: BikeUpgrades()
     val customization = progress.customizationFor(bike.id)
 
     var selectedTab by remember { mutableIntStateOf(0) }
-    var inspectYawDeg by remember { mutableFloatStateOf(0f) }
-    var showroom by remember { mutableStateOf(false) }
-    var presetPitchDeg by remember { mutableFloatStateOf(-5f) }
     val pulseScale = remember { Animatable(1f) }
 
     fun triggerCelebrationBounce() {
@@ -247,15 +245,13 @@ fun GarageScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(222.dp)
+                                    .height(if(compact) 150.dp else 222.dp)
                                     .scale(if (page == pagerState.currentPage) pulseScale.value else 1f),
                             ) {
-                                if (showroom) com.example.ui.components.Showroom(pageBike,pageCust, Modifier.fillMaxSize()) else BikePreviewCanvas(
+                                BikePreviewCanvas(
                                     spec = pageBike,
                                     customization = pageCust,
-                                    inspectYawDeg = inspectYawDeg,
-                                    pitchDeg = presetPitchDeg,
-                                    animateIdle = true,
+                                    animateIdle = false,
                                     showRider = selectedTab == 2,
                                     modifier = Modifier.fillMaxSize(),
                                 )
@@ -311,52 +307,6 @@ fun GarageScreen(
                                 }
                             }
                         }
-
-                        // Angle inspection controls
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                Icon(
-                                    Icons.Rounded.Sync,
-                                    contentDescription = null,
-                                    tint = CyberCyan,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                                AnglePill("۳بعدی",showroom){showroom=!showroom}
-                                AnglePill("پهلو", !showroom && inspectYawDeg == 0f && presetPitchDeg == -5f) {
-                                    showroom=false
-                                    inspectYawDeg = 0f
-                                    presetPitchDeg = -5f
-                                }
-                                AnglePill("تک‌چرخ", !showroom && presetPitchDeg == -18f) {
-                                    showroom=false
-                                    inspectYawDeg = 14f
-                                    presetPitchDeg = -18f
-                                }
-                                AnglePill("مایل", !showroom && inspectYawDeg != 0f && presetPitchDeg == -5f) {
-                                    showroom=false
-                                    inspectYawDeg = 28f
-                                    presetPitchDeg = -5f
-                                }
-                            }
-
-                        }
-
-                        Spacer(Modifier.height(10.dp))
-
-                        Text(
-                            text = if(showroom) "برای چرخاندن موتور انگشتت را روی آن بکش." else bike.tagline,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = TextSecondary,
-                        )
-
-                        Spacer(Modifier.height(12.dp))
 
                         // Buy / Select CTA
                         Button(
@@ -465,24 +415,6 @@ fun GarageScreen(
                 Spacer(Modifier.height(22.dp))
             }
         }
-    }
-}
-
-@Composable
-private fun AnglePill(label: String, selected: Boolean, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (selected) CyberCyan.copy(alpha = 0.24f) else MidnightNavy)
-            .border(1.dp, if (selected) CyberCyan else CardBorder, RoundedCornerShape(50))
-            .arcadePressClickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 4.dp),
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = if (selected) CyberCyan else TextSecondary,
-        )
     }
 }
 

@@ -50,6 +50,7 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun SplashScreen(onFinished: () -> Unit) {
+    val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
     val scale = remember { Animatable(0.7f) }
     val alpha = remember { Animatable(0f) }
     val progress = remember { Animatable(0f) }
@@ -90,13 +91,13 @@ fun SplashScreen(onFinished: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
             modifier = Modifier
-                .padding(32.dp)
+                .padding(if(compact) 12.dp else 32.dp)
                 .scale(scale.value)
                 .alpha(alpha.value),
         ) {
             Box(
                 modifier = Modifier
-                    .size(132.dp)
+                    .size(if(compact) 88.dp else 132.dp)
                     .clip(CircleShape)
                     .background(MidnightNavy)
                     .border(
@@ -114,7 +115,7 @@ fun SplashScreen(onFinished: () -> Unit) {
                 )
             }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(if(compact) 8.dp else 24.dp))
 
             Text(
                 text = buildAnnotatedString {
@@ -122,7 +123,7 @@ fun SplashScreen(onFinished: () -> Unit) {
                     withStyle(SpanStyle(color = TurboOrange)) { append("راش") }
                 },
                 style = MaterialTheme.typography.displayLarge.copy(
-                    fontSize = 46.sp,
+                    fontSize = if(compact) 30.sp else 46.sp,
                     fontWeight = FontWeight.Bold,
                     fontStyle = FontStyle.Italic,
                     letterSpacing = 0.sp,
@@ -138,7 +139,7 @@ fun SplashScreen(onFinished: () -> Unit) {
                 letterSpacing = 0.sp,
             )
 
-            Spacer(Modifier.height(36.dp))
+            Spacer(Modifier.height(if(compact) 16.dp else 36.dp))
 
             LinearProgressIndicator(
                 progress = { progress.value },

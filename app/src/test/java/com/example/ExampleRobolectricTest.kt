@@ -147,18 +147,21 @@ class BikeRenderTest {
     }
 
     @Test
-    fun world3dPhysicsAndControls(){
-        val w=com.example.road3d.RoadWorld(com.example.road3d.WorldMap.MOUNTAIN,com.example.road3d.WorldMode.STUNT)
-        w.gas=true
-        repeat(600){w.tick(1f/60)}
-        assertTrue(w.distance>80f)
-        assertTrue(w.status.speed>0)
-        w.steer=1;repeat(70){w.tick(1f/60)}
-        assertTrue(w.lateral in 0f..4.7f)
-        val d=w.distance;w.paused=true;repeat(60){w.tick(1f/60)};assertEquals(d,w.distance,0.001f)
-        w.paused=false;w.gas=false;w.brake=true;repeat(240){w.tick(1f/60)}
-        assertTrue(w.status.speed<5)
-        w.restart=true;w.tick(0f);assertEquals(0,w.status.distance)
+    fun rotationClearsHeldInputs() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val sound=com.example.audio.SoundManager(context).apply { sfxEnabled=false }
+        val engine=com.example.game.GameEngine(sound,{}, {})
+        engine.updateViewport(1080,2340)
+        engine.throttleHeld=true; engine.touchBrakeHeld=true; engine.tiltBackHeld=true; engine.dragTiltInput=1f
+        engine.updateViewport(2340,1080)
+        assertFalse(engine.throttleHeld)
+        assertFalse(engine.touchBrakeHeld)
+        assertFalse(engine.tiltBackHeld)
+        assertEquals(0f,engine.dragTiltInput,0.001f)
+        engine.touchThrottleHeld=true;engine.brakeHeld=true
+        engine.pause()
+        assertFalse(engine.touchThrottleHeld)
+        assertFalse(engine.brakeHeld)
     }
 
     @Test
