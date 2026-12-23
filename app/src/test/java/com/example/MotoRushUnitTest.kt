@@ -186,8 +186,8 @@ class MotoRushUnitTest {
                 completedJumpDistM = 12.5f,
             )
         )
-        assertTrue(banners1.any { it.title.contains("BACKFLIP") })
-        assertTrue(banners1.any { it.title.contains("PERFECT LANDING") })
+        assertTrue(banners1.any { it.title.contains("چرخش عقب") })
+        assertTrue(banners1.any { it.title.contains("فرود بی‌نقص") })
         assertTrue(sm.score >= 370)
         assertTrue(sm.stuntBonusCoins > 0)
 
@@ -199,7 +199,7 @@ class MotoRushUnitTest {
                 completedAirTimeSec = 0.9f,
             )
         )
-        assertTrue(banners2.any { it.title.contains("COMBO x2") })
+        assertTrue(banners2.any { it.title.contains("ترکیب ×2") })
     }
 
     @Test

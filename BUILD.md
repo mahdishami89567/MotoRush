@@ -18,8 +18,9 @@ from scratch without any extra context.
 export ANDROID_HOME=/path/to/android-sdk     # SDK location
 export JAVA_HOME=/path/to/jdk-21             # full JDK with javac
 export KEYSTORE_PATH=$PWD/my-upload-key.jks  # release keystore (committed to this repo)
-export STORE_PASSWORD=motorush2026
-export KEY_PASSWORD=motorush2026
+# Set STORE_PASSWORD and KEY_PASSWORD in a private environment.
+# For an unsigned APK use -PlocalSigning=true.
+# To update the original com.aistudio.motorush.kxmpzq APK add -PlegacyPackage=true.
 # key alias is fixed in app/build.gradle.kts: "upload"
 ```
 
@@ -41,8 +42,7 @@ Unit tests: `./gradlew test` · Install on a connected device: `./gradlew instal
 
 ## 4. Notes for AI assistants / CI
 
-- `settings.gradle.kts` includes Aliyun mirrors after `google()` to work around
-  Maven Central rate-limiting (HTTP 429). They are safe to remove.
+- Dependencies resolve from Google and Maven Central.
 - The `com.google.devtools.ksp` plugin was removed (it was unused — Room/Moshi are
   commented out) because its pinned version was not resolvable.
 - The `google-services` plugin uses `MissingGoogleServicesStrategy.WARN` and
@@ -50,7 +50,7 @@ Unit tests: `./gradlew test` · Install on a connected device: `./gradlew instal
 - The secrets plugin reads `.env` (an empty `.env` works; see `.env.example`).
 - Signing: `signingConfigs.release` reads the env vars above. **`my-upload-key.jks` is the
   store signing key — never lose it**, otherwise stores (Myket/CafeBazaar) will reject
-  updates. Credentials are documented above by the repo owner's decision.
+  updates. Keep signing credentials private.
 - If Maven Central rate-limits you (429), retry with backoff or re-enable the mirrors.
 
 ## 5. Verify a built APK
@@ -59,7 +59,7 @@ Unit tests: `./gradlew test` · Install on a connected device: `./gradlew instal
 $ANDROID_HOME/build-tools/36.0.0/apksigner verify --print-certs app-release.apk
 # expected signer CN: MotoRush, OU: Game, O: MotoRush, L: Tehran
 $ANDROID_HOME/build-tools/36.0.0/aapt dump badging app-release.apk | head -3
-# expected package: com.aistudio.motorush.kxmpzq  versionCode=1  versionName=1.0
+# expected package: ir.MotoRush (or com.aistudio.motorush.kxmpzq with -PlegacyPackage=true) versionCode=2 versionName=1.1
 ```
 
 ## 6. Store screenshots (no emulator needed)

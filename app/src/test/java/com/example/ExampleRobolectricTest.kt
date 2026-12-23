@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.PlayerProgress
 import com.example.ui.GarageScreen
@@ -28,7 +29,7 @@ class ExampleRobolectricTest {
     fun `read string from context`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val appName = context.getString(R.string.app_name)
-        assertEquals("MotoRush", appName)
+        assertEquals("موتوراش", appName)
     }
 
     @Test
@@ -54,6 +55,7 @@ class ExampleRobolectricTest {
         composeRule.onNodeWithTag("daily_rewards_button").assertIsDisplayed()
         composeRule.onNodeWithTag("missions_button").assertIsDisplayed()
         composeRule.onNodeWithTag("profile_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("myket_rate").performScrollTo().assertIsDisplayed()
     }
 
     @Test
