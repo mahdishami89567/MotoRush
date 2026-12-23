@@ -2,29 +2,13 @@ package com.example.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import com.example.R
 
-val ChakraPetchFamily = FontFamily(
-    Font(R.font.chakra_petch, FontWeight.Normal),
-    Font(R.font.chakra_petch, FontWeight.SemiBold),
-    Font(R.font.chakra_petch, FontWeight.Bold),
-)
-
-val PlusJakartaSansFamily = FontFamily(
-    Font(R.font.plus_jakarta_sans, FontWeight.Normal),
-    Font(R.font.plus_jakarta_sans, FontWeight.Medium),
-    Font(R.font.plus_jakarta_sans, FontWeight.SemiBold),
-    Font(R.font.plus_jakarta_sans, FontWeight.Bold),
-)
-
-val JetBrainsMonoFamily = FontFamily(
-    Font(R.font.jetbrains_mono, FontWeight.Normal),
-    Font(R.font.jetbrains_mono, FontWeight.Bold),
-)
+val ChakraPetchFamily = FontFamily.SansSerif
+val PlusJakartaSansFamily = FontFamily.SansSerif
+val JetBrainsMonoFamily = FontFamily.SansSerif
 
 val MotoRushTypography = Typography(
     displayLarge = TextStyle(
@@ -32,28 +16,28 @@ val MotoRushTypography = Typography(
         fontWeight = FontWeight.Bold,
         fontSize = 42.sp,
         lineHeight = 46.sp,
-        letterSpacing = 1.sp,
+        letterSpacing = 0.sp,
     ),
     displayMedium = TextStyle(
         fontFamily = ChakraPetchFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 32.sp,
         lineHeight = 36.sp,
-        letterSpacing = 0.8.sp,
+        letterSpacing = 0.sp,
     ),
     headlineLarge = TextStyle(
         fontFamily = ChakraPetchFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 26.sp,
         lineHeight = 30.sp,
-        letterSpacing = 0.5.sp,
+        letterSpacing = 0.sp,
     ),
     headlineMedium = TextStyle(
         fontFamily = ChakraPetchFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 20.sp,
         lineHeight = 26.sp,
-        letterSpacing = 0.4.sp,
+        letterSpacing = 0.sp,
     ),
     titleLarge = TextStyle(
         fontFamily = ChakraPetchFamily,
@@ -84,13 +68,13 @@ val MotoRushTypography = Typography(
         fontWeight = FontWeight.Bold,
         fontSize = 14.sp,
         lineHeight = 18.sp,
-        letterSpacing = 0.8.sp,
+        letterSpacing = 0.sp,
     ),
     labelSmall = TextStyle(
         fontFamily = JetBrainsMonoFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 11.sp,
         lineHeight = 14.sp,
-        letterSpacing = 0.4.sp,
+        letterSpacing = 0.sp,
     ),
 )

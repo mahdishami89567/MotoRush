@@ -91,7 +91,7 @@ fun LevelSelectionScreen(
     ) {
         Column(modifier = Modifier.widthIn(max = 700.dp)) {
             ArcadeTopBar(
-                title = "SELECT TRACK (30)",
+                title = "انتخاب مسیر (۳۰)",
                 coins = progress.coins,
                 onBack = onBack,
             )
@@ -107,7 +107,7 @@ fun LevelSelectionScreen(
                 FilterChip(
                     selected = selectedEnv == null,
                     onClick = { selectedEnv = null },
-                    label = { Text("All Worlds") },
+                    label = { Text("همهٔ مسیرها") },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = TurboOrange,
                         selectedLabelColor = TextPrimary,
@@ -197,7 +197,7 @@ private fun LevelCard(
             } else {
                 Icon(
                     imageVector = Icons.Rounded.Lock,
-                    contentDescription = "Locked",
+                    contentDescription = "قفل",
                     tint = TextMuted,
                 )
             }
@@ -216,7 +216,7 @@ private fun LevelCard(
                     Spacer(Modifier.width(6.dp))
                     Icon(
                         imageVector = Icons.Rounded.CheckCircle,
-                        contentDescription = "Completed",
+                        contentDescription = "تمام شد",
                         tint = VictoryEmerald,
                         modifier = Modifier.size(16.dp),
                     )
@@ -225,7 +225,7 @@ private fun LevelCard(
                     Spacer(Modifier.width(6.dp))
                     Icon(
                         imageVector = Icons.Rounded.Whatshot,
-                        contentDescription = "Challenge Level",
+                        contentDescription = "چالش مرحله",
                         tint = TurboOrange,
                         modifier = Modifier.size(16.dp),
                     )
@@ -245,14 +245,14 @@ private fun LevelCard(
                 StarRow(earnedStars = stars, starSize = 16)
                 if (bestTimeSec > 0f) {
                     Text(
-                        text = "${"%.2f".format(bestTimeSec)}s",
+                        text = "${"%.2f".format(bestTimeSec)} ثانیه",
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFamily),
                         color = CyberCyan,
                     )
                 }
                 if (bestScore > 0) {
                     Text(
-                        text = "$bestScore pts",
+                        text = "$bestScore امتیاز",
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFamily),
                         color = TrophyGold,
                     )
@@ -270,7 +270,7 @@ private fun LevelCard(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.PlayArrow,
-                    contentDescription = "Play Level ${level.levelNumber}",
+                    contentDescription = "شروع مرحلهٔ ${level.levelNumber}",
                     tint = TextPrimary,
                 )
             }

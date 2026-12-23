@@ -23,9 +23,9 @@ data class MissionProgress(
 )
 
 enum class GraphicsQuality(val level: Int, val label: String) {
-    LOW(0, "Low"),
-    MEDIUM(1, "Medium"),
-    HIGH(2, "High"),
+    LOW(0, "کم"),
+    MEDIUM(1, "متوسط"),
+    HIGH(2, "زیاد"),
 }
 
 data class GameSettings(
@@ -34,7 +34,7 @@ data class GameSettings(
     val vibrationEnabled: Boolean = true,
     val graphicsQuality: GraphicsQuality = GraphicsQuality.HIGH,
     val controlSensitivity: Float = 1.0f,
-    val languageCode: String = "en",
+    val languageCode: String = "fa",
 )
 
 data class PlayerProgress(
@@ -82,12 +82,12 @@ data class PlayerProgress(
     fun levelProgressFraction(): Float = ((totalXp() % 250) / 250f).coerceIn(0f, 1f)
 
     fun playerRankTitle(): String = when (playerLevel()) {
-        in 1..2 -> "Street Rookie"
-        in 3..5 -> "Track Challenger"
-        in 6..10 -> "Apex Rider"
-        in 11..18 -> "Stunt Pro"
-        in 19..29 -> "Superbike Ace"
-        else -> "MotoRush Legend"
+        in 1..2 -> "تازه‌کار"
+        in 3..5 -> "رقیب پیست"
+        in 6..10 -> "موتورسوار برتر"
+        in 11..18 -> "حرفه‌ای"
+        in 19..29 -> "استاد موتورسواری"
+        else -> "افسانهٔ موتوراش"
     }
 
     companion object {

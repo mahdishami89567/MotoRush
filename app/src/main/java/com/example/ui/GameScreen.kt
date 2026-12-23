@@ -202,7 +202,7 @@ private fun GameplayHudOverlay(
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                 ) {
                     Text(
-                        text = "LVL ${hud.levelNumber} • ${hud.levelTitle}",
+                        text = "مرحلهٔ ${hud.levelNumber} • ${hud.levelTitle}",
                         style = MaterialTheme.typography.labelLarge,
                         color = TextPrimary,
                     )
@@ -243,7 +243,7 @@ private fun GameplayHudOverlay(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.MonetizationOn,
-                            contentDescription = "Coins",
+                            contentDescription = "سکه",
                             tint = TrophyGold,
                             modifier = Modifier.size(16.dp),
                         )
@@ -263,7 +263,7 @@ private fun GameplayHudOverlay(
                             .padding(horizontal = 10.dp, vertical = 7.dp),
                     ) {
                         Text(
-                            text = "${"%.1f".format(hud.elapsedTimeSec)}s",
+                            text = "${"%.1f".format(hud.elapsedTimeSec)} ثانیه",
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFamily),
                             color = TextPrimary,
                         )
@@ -280,7 +280,7 @@ private fun GameplayHudOverlay(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Pause,
-                            contentDescription = "Pause",
+                            contentDescription = "مکث",
                             tint = TextPrimary,
                         )
                     }
@@ -332,70 +332,75 @@ private fun GameplayHudOverlay(
         }
 
         // Bottom Controls Bar: Air Flip Hold Buttons (Left) + Non-consuming Gas/Brake Touch Indicators
-        Row(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Bottom,
+        // Touch regions are physical coordinates, independent of the menu language.
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
         ) {
-            // Left: Air Rotation Hold Buttons + Brake indicator
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    HoldTiltButton(
-                        label = "BACK",
-                        icon = Icons.AutoMirrored.Rounded.RotateLeft,
-                        active = hud.activeTiltBack,
-                        accent = CyberCyan,
-                        testTag = "tilt_back_button",
-                        onHeldChange = onTiltBackChange,
-                    )
-                    HoldTiltButton(
-                        label = "FRONT",
-                        icon = Icons.AutoMirrored.Rounded.RotateRight,
-                        active = hud.activeTiltFront,
-                        accent = TrophyGold,
-                        testTag = "tilt_front_button",
-                        onHeldChange = onTiltFrontChange,
-                    )
-                }
-                // Visual Brake Zone indicator (passes touch through to GameView left half)
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(
-                            if (hud.activeBrake) CrashCrimson.copy(alpha = 0.65f)
-                            else MidnightNavy.copy(alpha = 0.45f)
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                // Left: Air Rotation Hold Buttons + Brake indicator
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        HoldTiltButton(
+                            label = "عقب",
+                            icon = Icons.AutoMirrored.Rounded.RotateLeft,
+                            active = hud.activeTiltBack,
+                            accent = CyberCyan,
+                            testTag = "tilt_back_button",
+                            onHeldChange = onTiltBackChange,
                         )
-                        .border(1.dp, CrashCrimson.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
-                        .padding(horizontal = 18.dp, vertical = 10.dp),
-                ) {
-                    Text("HOLD LEFT • BRAKE", style = MaterialTheme.typography.labelSmall, color = TextPrimary)
+                        HoldTiltButton(
+                            label = "جلو",
+                            icon = Icons.AutoMirrored.Rounded.RotateRight,
+                            active = hud.activeTiltFront,
+                            accent = TrophyGold,
+                            testTag = "tilt_front_button",
+                            onHeldChange = onTiltFrontChange,
+                        )
+                    }
+                    // Visual Brake Zone indicator (passes touch through to GameView left half)
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(
+                                if (hud.activeBrake) CrashCrimson.copy(alpha = 0.65f)
+                                else MidnightNavy.copy(alpha = 0.45f)
+                            )
+                            .border(1.dp, CrashCrimson.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
+                            .padding(horizontal = 18.dp, vertical = 10.dp),
+                    ) {
+                        Text("چپ را نگه دار • ترمز", style = MaterialTheme.typography.labelSmall, color = TextPrimary)
+                    }
                 }
-            }
 
-            // Right: Speedometer + Visual Gas Zone indicator (passes touch through to GameView right half)
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "${hud.speedKmh} KM/H",
-                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFamily),
-                    color = TextPrimary,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(MidnightNavy.copy(alpha = 0.6f))
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                )
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(
-                            if (hud.activeThrottle) TurboOrange.copy(alpha = 0.78f)
-                            else MidnightNavy.copy(alpha = 0.48f)
-                        )
-                        .border(1.5.dp, TurboOrange.copy(alpha = 0.75f), RoundedCornerShape(16.dp))
-                        .padding(horizontal = 22.dp, vertical = 12.dp),
-                ) {
-                    Text("HOLD RIGHT • GAS", style = MaterialTheme.typography.labelLarge, color = TextPrimary)
+                // Right: Speedometer + Visual Gas Zone indicator (passes touch through to GameView right half)
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "${hud.speedKmh} کیلومتر بر ساعت",
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFamily),
+                        color = TextPrimary,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(MidnightNavy.copy(alpha = 0.6f))
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(
+                                if (hud.activeThrottle) TurboOrange.copy(alpha = 0.78f)
+                                else MidnightNavy.copy(alpha = 0.48f)
+                            )
+                            .border(1.5.dp, TurboOrange.copy(alpha = 0.75f), RoundedCornerShape(16.dp))
+                            .padding(horizontal = 22.dp, vertical = 12.dp),
+                    ) {
+                        Text("راست را نگه دار • گاز", style = MaterialTheme.typography.labelLarge, color = TextPrimary)
+                    }
                 }
             }
         }
@@ -469,9 +474,9 @@ private fun PauseOverlay(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("PAUSED", style = MaterialTheme.typography.headlineLarge, color = TextPrimary)
+            Text("توقف", style = MaterialTheme.typography.headlineLarge, color = TextPrimary)
             Text(
-                text = "Level ${hud.levelNumber} • ${hud.levelTitle}",
+                text = "مرحلهٔ ${hud.levelNumber} • ${hud.levelTitle}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextSecondary,
             )
@@ -484,7 +489,7 @@ private fun PauseOverlay(
             ) {
                 Icon(Icons.Rounded.PlayArrow, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("RESUME", style = MaterialTheme.typography.labelLarge)
+                Text("ادامه", style = MaterialTheme.typography.labelLarge)
             }
             OutlinedButton(
                 onClick = onRestart,
@@ -493,7 +498,7 @@ private fun PauseOverlay(
             ) {
                 Icon(Icons.Rounded.Refresh, contentDescription = null, tint = TurboOrange)
                 Spacer(Modifier.width(8.dp))
-                Text("RESTART", color = TextPrimary)
+                Text("شروع مجدد", color = TextPrimary)
             }
             OutlinedButton(
                 onClick = onExit,
@@ -502,7 +507,7 @@ private fun PauseOverlay(
             ) {
                 Icon(Icons.Rounded.Home, contentDescription = null, tint = TextSecondary)
                 Spacer(Modifier.width(8.dp))
-                Text("MAIN MENU", color = TextSecondary)
+                Text("منوی اصلی", color = TextSecondary)
             }
         }
     }
@@ -531,7 +536,7 @@ private fun GameOverOverlay(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("WIPEOUT!", style = MaterialTheme.typography.displayMedium, color = CrashCrimson)
+            Text("تصادف!", style = MaterialTheme.typography.displayMedium, color = CrashCrimson)
             Text(hud.crashReason, style = MaterialTheme.typography.bodyLarge, color = TextSecondary)
 
             Row(
@@ -543,7 +548,7 @@ private fun GameOverOverlay(
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("SCORE", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                    Text("امتیاز", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                     Text(
                         text = hud.score.toString(),
                         style = MaterialTheme.typography.headlineMedium.copy(fontFamily = JetBrainsMonoFamily),
@@ -551,7 +556,7 @@ private fun GameOverOverlay(
                     )
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("COINS", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                    Text("سکه", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                     Text(
                         text = "+${hud.coinsCollected * 5}",
                         style = MaterialTheme.typography.headlineMedium.copy(fontFamily = JetBrainsMonoFamily),
@@ -571,7 +576,7 @@ private fun GameOverOverlay(
             ) {
                 Icon(Icons.Rounded.Refresh, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("INSTANT RETRY", style = MaterialTheme.typography.titleLarge)
+                Text("تلاش دوباره", style = MaterialTheme.typography.titleLarge)
             }
 
             OutlinedButton(
@@ -584,7 +589,7 @@ private fun GameOverOverlay(
             ) {
                 Icon(Icons.Rounded.Home, contentDescription = null, tint = TextSecondary)
                 Spacer(Modifier.width(8.dp))
-                Text("HOME", color = TextSecondary)
+                Text("خانه", color = TextSecondary)
             }
         }
     }
@@ -616,8 +621,8 @@ private fun VictoryOverlay(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("FINISH!", style = MaterialTheme.typography.displayMedium, color = VictoryEmerald)
-            Text("Level ${hud.levelNumber} • ${hud.levelTitle}", style = MaterialTheme.typography.titleMedium, color = TextSecondary)
+            Text("پایان!", style = MaterialTheme.typography.displayMedium, color = VictoryEmerald)
+            Text("مرحلهٔ ${hud.levelNumber} • ${hud.levelTitle}", style = MaterialTheme.typography.titleMedium, color = TextSecondary)
 
             StarRow(earnedStars = hud.earnedStars, starSize = 42)
 
@@ -629,11 +634,11 @@ private fun VictoryOverlay(
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                VictoryStatLine("Completion Time", "${"%.2f".format(hud.elapsedTimeSec)}s", CyberCyan)
-                VictoryStatLine("Final Score", "${hud.score} pts", TextPrimary)
-                VictoryStatLine("Coins Collected", "${hud.coinsCollected}/${hud.totalCoinsInLevel}", TrophyGold)
-                VictoryStatLine("Stunts Landed", "${hud.stuntCount}", TurboOrange)
-                VictoryStatLine("Total Coins Earned", "+${hud.totalEarnedCoins}", TrophyGold)
+                VictoryStatLine("زمان پایان", "${"%.2f".format(hud.elapsedTimeSec)} ثانیه", CyberCyan)
+                VictoryStatLine("امتیاز نهایی", "${hud.score} امتیاز", TextPrimary)
+                VictoryStatLine("سکه‌های مسیر", "${hud.coinsCollected}/${hud.totalCoinsInLevel}", TrophyGold)
+                VictoryStatLine("حرکات موفق", "${hud.stuntCount}", TurboOrange)
+                VictoryStatLine("کل سکه‌ها", "+${hud.totalEarnedCoins}", TrophyGold)
             }
 
             if (hasNext) {
@@ -648,7 +653,7 @@ private fun VictoryOverlay(
                 ) {
                     Icon(Icons.Rounded.FastForward, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("NEXT LEVEL", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("مرحلهٔ بعد", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -663,7 +668,7 @@ private fun VictoryOverlay(
                 ) {
                     Icon(Icons.Rounded.Refresh, contentDescription = null, tint = TurboOrange)
                     Spacer(Modifier.width(6.dp))
-                    Text("RETRY", color = TextPrimary)
+                    Text("تلاش دوباره", color = TextPrimary)
                 }
                 OutlinedButton(
                     onClick = onShare,
@@ -672,7 +677,7 @@ private fun VictoryOverlay(
                 ) {
                     Icon(Icons.Rounded.Share, contentDescription = null, tint = CyberCyan)
                     Spacer(Modifier.width(6.dp))
-                    Text("SHARE", color = TextPrimary)
+                    Text("اشتراک", color = TextPrimary)
                 }
             }
 
@@ -683,7 +688,7 @@ private fun VictoryOverlay(
             ) {
                 Icon(Icons.Rounded.Home, contentDescription = null, tint = TextSecondary)
                 Spacer(Modifier.width(6.dp))
-                Text("MAIN MENU", color = TextSecondary)
+                Text("منوی اصلی", color = TextSecondary)
             }
         }
     }

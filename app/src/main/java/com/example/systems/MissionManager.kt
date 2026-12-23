@@ -21,12 +21,12 @@ data class DailyMissionDef(
 
 object MissionManager {
     private val missionPool = listOf(
-        DailyMissionDef("m_coins_50", "Collect 50 Track Coins", MissionType.COLLECT_COINS, 50, 90),
-        DailyMissionDef("m_levels_3", "Complete 3 Levels", MissionType.COMPLETE_LEVELS, 3, 120),
-        DailyMissionDef("m_backflips_5", "Land 5 Backflips", MissionType.PERFORM_BACKFLIPS, 5, 110),
-        DailyMissionDef("m_clean_1", "Finish a Level Crash-Free", MissionType.CRASH_FREE_FINISH, 1, 100),
-        DailyMissionDef("m_perfect_3", "Land 3 Perfect Landings", MissionType.PERFECT_LANDINGS, 3, 130),
-        DailyMissionDef("m_coins_100", "Collect 100 Track Coins", MissionType.COLLECT_COINS, 100, 160),
+        DailyMissionDef("m_coins_50", "۵۰ سکه در مسیر جمع کن", MissionType.COLLECT_COINS, 50, 90),
+        DailyMissionDef("m_levels_3", "۳ مرحله را تمام کن", MissionType.COMPLETE_LEVELS, 3, 120),
+        DailyMissionDef("m_backflips_5", "۵ چرخش عقب انجام بده", MissionType.PERFORM_BACKFLIPS, 5, 110),
+        DailyMissionDef("m_clean_1", "یک مرحله را بدون تصادف تمام کن", MissionType.CRASH_FREE_FINISH, 1, 100),
+        DailyMissionDef("m_perfect_3", "۳ فرود بی‌نقص داشته باش", MissionType.PERFECT_LANDINGS, 3, 130),
+        DailyMissionDef("m_coins_100", "۱۰۰ سکه در مسیر جمع کن", MissionType.COLLECT_COINS, 100, 160),
     )
 
     fun currentEpochDay(nowMillis: Long = System.currentTimeMillis()): Long =

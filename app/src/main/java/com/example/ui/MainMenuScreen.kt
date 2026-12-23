@@ -169,12 +169,12 @@ fun MainMenuScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = buildAnnotatedString {
-                                withStyle(SpanStyle(color = TextPrimary)) { append("MOTO") }
-                                withStyle(SpanStyle(color = TurboOrange)) { append("RUSH") }
+                                withStyle(SpanStyle(color = TextPrimary)) { append("موتو") }
+                                withStyle(SpanStyle(color = TurboOrange)) { append("راش") }
                             },
                             style = MaterialTheme.typography.displayMedium.copy(
                                 fontStyle = FontStyle.Italic,
-                                letterSpacing = 1.5.sp,
+                                letterSpacing = 0.sp,
                             ),
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -185,7 +185,7 @@ fun MainMenuScreen(
                                     .padding(horizontal = 6.dp, vertical = 2.dp),
                             ) {
                                 Text(
-                                    text = "LV.${progress.playerLevel()} ${progress.playerRankTitle().uppercase()}",
+                                    text = "سطح ${progress.playerLevel()} ${progress.playerRankTitle().uppercase()}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = CyberCyan,
                                 )
@@ -208,7 +208,7 @@ fun MainMenuScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Settings,
-                            contentDescription = "Settings",
+                            contentDescription = "تنظیمات",
                             tint = TextPrimary,
                         )
                     }
@@ -262,7 +262,7 @@ fun MainMenuScreen(
                                     .padding(horizontal = 12.dp, vertical = 6.dp),
                             ) {
                                 Text(
-                                    text = "GARAGE",
+                                    text = "گاراژ",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = TurboOrange,
                                 )
@@ -285,14 +285,14 @@ fun MainMenuScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = "Track Progress: Stage ${progress.highestUnlockedLevel}/${LevelManager.totalLevels}",
+                                text = "مرحلهٔ ${progress.highestUnlockedLevel} از ${LevelManager.totalLevels}",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = TextSecondary,
                             )
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
                                     imageVector = Icons.Rounded.Star,
-                                    contentDescription = "Stars",
+                                    contentDescription = "ستاره",
                                     tint = TrophyGold,
                                     modifier = Modifier.size(16.dp),
                                 )
@@ -345,7 +345,7 @@ fun MainMenuScreen(
                     Spacer(Modifier.width(10.dp))
                     Column(horizontalAlignment = Alignment.Start) {
                         Text(
-                            text = "RACE LEVEL ${progress.highestUnlockedLevel}",
+                            text = "شروع مرحلهٔ ${progress.highestUnlockedLevel}",
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold,
                         )
@@ -367,8 +367,8 @@ fun MainMenuScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     MenuActionTile(
-                        title = "LEVELS",
-                        subtitle = "$completedCount / 30 Done",
+                        title = "مراحل",
+                        subtitle = "$completedCount از ۳۰",
                         icon = Icons.Rounded.Flag,
                         accent = CyberCyan,
                         onClick = onLevelsClick,
@@ -377,8 +377,8 @@ fun MainMenuScreen(
                             .testTag("levels_button"),
                     )
                     MenuActionTile(
-                        title = "GARAGE",
-                        subtitle = "${progress.unlockedBikeIds.size} / ${MotorcycleCatalog.bikes.size} Bikes",
+                        title = "گاراژ",
+                        subtitle = "${progress.unlockedBikeIds.size} از ${MotorcycleCatalog.bikes.size} موتور",
                         icon = Icons.Rounded.TwoWheeler,
                         accent = TurboOrange,
                         onClick = onGarageClick,
@@ -396,8 +396,8 @@ fun MainMenuScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     MenuCompactTile(
-                        title = "DAILY",
-                        subtitle = if (canClaimDaily) "Ready!" else "Day ${progress.dailyStreak}",
+                        title = "روزانه",
+                        subtitle = if (canClaimDaily) "آماده!" else "روز ${progress.dailyStreak}",
                         icon = Icons.Rounded.CardGiftcard,
                         accent = TrophyGold,
                         showBadge = canClaimDaily,
@@ -407,8 +407,8 @@ fun MainMenuScreen(
                             .testTag("daily_rewards_button"),
                     )
                     MenuCompactTile(
-                        title = "MISSIONS",
-                        subtitle = if (claimableMissionsCount > 0) "$claimableMissionsCount Ready!" else "Daily Goals",
+                        title = "مأموریت‌ها",
+                        subtitle = if (claimableMissionsCount > 0) "$claimableMissionsCount آماده" else "هدف‌های امروز",
                         icon = Icons.Rounded.AssignmentTurnedIn,
                         accent = VictoryEmerald,
                         showBadge = claimableMissionsCount > 0,
@@ -418,8 +418,8 @@ fun MainMenuScreen(
                             .testTag("missions_button"),
                     )
                     MenuCompactTile(
-                        title = "PROFILE",
-                        subtitle = "Lv.${progress.playerLevel()}",
+                        title = "نمایه",
+                        subtitle = "سطح ${progress.playerLevel()}",
                         icon = Icons.Rounded.Person,
                         accent = ElectricViolet,
                         showBadge = progress.unlockedAchievements.size > progress.claimedAchievements.size,
@@ -429,6 +429,13 @@ fun MainMenuScreen(
                             .testTag("profile_button"),
                     )
                 }
+
+                val context = androidx.compose.ui.platform.LocalContext.current
+                Spacer(Modifier.height(12.dp))
+                androidx.compose.material3.OutlinedButton(
+                    onClick = { openMyket(context, rate = true) },
+                    modifier = Modifier.fillMaxWidth().testTag("myket_rate"),
+                ) { Text("امتیاز و نظر در مایکت", color = CyberCyan) }
 
                 Spacer(Modifier.height(16.dp))
             }

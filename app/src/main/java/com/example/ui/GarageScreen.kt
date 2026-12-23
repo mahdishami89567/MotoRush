@@ -147,7 +147,7 @@ fun GarageScreen(
     ) {
         Column(modifier = Modifier.widthIn(max = 720.dp)) {
             ArcadeTopBar(
-                title = "SUPERBIKE GARAGE",
+                title = "گاراژ موتورها",
                 coins = progress.coins,
                 onBack = onBack,
             )
@@ -191,7 +191,7 @@ fun GarageScreen(
                             ) {
                                 Icon(
                                     Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                                    contentDescription = "Previous bike",
+                                    contentDescription = "موتور قبلی",
                                     tint = if (pagerState.currentPage > 0) TextPrimary else TextSecondary.copy(alpha = 0.3f),
                                 )
                             }
@@ -229,7 +229,7 @@ fun GarageScreen(
                             ) {
                                 Icon(
                                     Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                    contentDescription = "Next bike",
+                                    contentDescription = "موتور بعدی",
                                     tint = if (pagerState.currentPage < bikes.lastIndex) TextPrimary else TextSecondary.copy(alpha = 0.3f),
                                 )
                             }
@@ -302,9 +302,9 @@ fun GarageScreen(
                                         Spacer(Modifier.width(4.dp))
                                         Text(
                                             text = when {
-                                                pageBike.id == progress.selectedBikeId -> "SELECTED"
-                                                pageBike.id in progress.unlockedBikeIds -> "OWNED"
-                                                else -> "${pageBike.price} COINS"
+                                                pageBike.id == progress.selectedBikeId -> "انتخاب شد"
+                                                pageBike.id in progress.unlockedBikeIds -> "خریداری شد"
+                                                else -> "${pageBike.price} سکه"
                                             },
                                             style = MaterialTheme.typography.labelSmall,
                                             color = TextPrimary,
@@ -330,15 +330,15 @@ fun GarageScreen(
                                     tint = CyberCyan,
                                     modifier = Modifier.size(16.dp),
                                 )
-                                AnglePill("Side", inspectYawDeg == 0f && presetPitchDeg == -5f) {
+                                AnglePill("پهلو", inspectYawDeg == 0f && presetPitchDeg == -5f) {
                                     inspectYawDeg = 0f
                                     presetPitchDeg = -5f
                                 }
-                                AnglePill("Wheelie", presetPitchDeg == -18f) {
+                                AnglePill("تک‌چرخ", presetPitchDeg == -18f) {
                                     inspectYawDeg = 14f
                                     presetPitchDeg = -18f
                                 }
-                                AnglePill("Angle", inspectYawDeg != 0f && presetPitchDeg == -5f) {
+                                AnglePill("مایل", inspectYawDeg != 0f && presetPitchDeg == -5f) {
                                     inspectYawDeg = 28f
                                     presetPitchDeg = -5f
                                 }
@@ -387,12 +387,12 @@ fun GarageScreen(
                             ),
                         ) {
                             when {
-                                isSelected -> Text("SELECTED FOR RACE", style = MaterialTheme.typography.labelLarge)
-                                isUnlocked -> Text("SELECT MOTORCYCLE", style = MaterialTheme.typography.labelLarge)
+                                isSelected -> Text("آمادهٔ مسابقه", style = MaterialTheme.typography.labelLarge)
+                                isUnlocked -> Text("انتخاب موتور", style = MaterialTheme.typography.labelLarge)
                                 else -> {
                                     Icon(Icons.Rounded.MonetizationOn, contentDescription = null, modifier = Modifier.size(20.dp))
                                     Spacer(Modifier.width(8.dp))
-                                    Text("BUY FOR ${bike.price} COINS", style = MaterialTheme.typography.labelLarge)
+                                    Text("خرید با ${bike.price} سکه", style = MaterialTheme.typography.labelLarge)
                                 }
                             }
                         }
@@ -419,19 +419,19 @@ fun GarageScreen(
                     Tab(
                         selected = selectedTab == 0,
                         onClick = { selectedTab = 0 },
-                        text = { Text("UPGRADES", style = MaterialTheme.typography.labelLarge) },
+                        text = { Text("ارتقا", style = MaterialTheme.typography.labelLarge) },
                         icon = { Icon(Icons.Rounded.Build, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     )
                     Tab(
                         selected = selectedTab == 1,
                         onClick = { selectedTab = 1 },
-                        text = { Text("PAINT & SKINS", style = MaterialTheme.typography.labelLarge) },
+                        text = { Text("رنگ و طرح", style = MaterialTheme.typography.labelLarge) },
                         icon = { Icon(Icons.Rounded.Palette, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     )
                     Tab(
                         selected = selectedTab == 2,
                         onClick = { selectedTab = 2 },
-                        text = { Text("RIDER & FX", style = MaterialTheme.typography.labelLarge) },
+                        text = { Text("لباس و جلوه‌ها", style = MaterialTheme.typography.labelLarge) },
                         icon = { Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     )
                 }
@@ -509,7 +509,7 @@ private fun UpgradesTabContent(
     ) {
         if (!isUnlocked) {
             Text(
-                text = "Unlock this motorcycle to tune & upgrade its performance.",
+                text = "برای ارتقا اول این موتور را باز کن.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = TrophyGold,
             )
@@ -543,9 +543,9 @@ private fun UpgradesTabContent(
                         // Before -> After performance difference
                         Text(
                             text = if (maxed) {
-                                "Stat: $curVal (MAXED)"
+                                "مقدار $curVal (کامل)"
                             } else {
-                                "Before: $curVal  →  After: $nextVal (+$gain)"
+                                "فعلی $curVal، بعد از ارتقا $nextVal (+$gain)"
                             },
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFamily),
                             color = if (maxed) VictoryEmerald else CyberCyan,
@@ -565,7 +565,7 @@ private fun UpgradesTabContent(
                             .testTag("upgrade_${cat.name.lowercase()}"),
                     ) {
                         if (maxed) {
-                            Text("MAX", style = MaterialTheme.typography.labelLarge)
+                            Text("کامل", style = MaterialTheme.typography.labelLarge)
                         } else {
                             Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(3.dp))
@@ -625,7 +625,7 @@ private fun PaintAndSkinsTabContent(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         SwatchSelectorSection(
-            title = "BODY PAINT COLOR",
+            title = "رنگ بدنه",
             items = CustomizationCatalog.bodyColors,
             unlockedIds = progress.unlockedCustomItems,
             isSelected = { it.colorInt == currentBodyColor },
@@ -634,7 +634,7 @@ private fun PaintAndSkinsTabContent(
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("BODY DESIGN & SKIN", style = MaterialTheme.typography.labelLarge, color = CyberCyan)
+            Text("طرح بدنه", style = MaterialTheme.typography.labelLarge, color = CyberCyan)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -663,7 +663,7 @@ private fun PaintAndSkinsTabContent(
         }
 
         SwatchSelectorSection(
-            title = "WHEEL RIM FINISH",
+            title = "رنگ رینگ",
             items = CustomizationCatalog.rimColors,
             unlockedIds = progress.unlockedCustomItems,
             isSelected = { it.id == cust.rimColorId },
@@ -695,7 +695,7 @@ private fun RiderAndFxTabContent(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         SwatchSelectorSection(
-            title = "RIDER SUIT & OUTFIT",
+            title = "لباس موتورسوار",
             items = CustomizationCatalog.riderOutfits,
             unlockedIds = progress.unlockedCustomItems,
             isSelected = { it.id == cust.outfitId },
@@ -704,7 +704,7 @@ private fun RiderAndFxTabContent(
         )
 
         SwatchSelectorSection(
-            title = "RACING HELMET",
+            title = "کلاه ایمنی",
             items = CustomizationCatalog.helmets,
             unlockedIds = progress.unlockedCustomItems,
             isSelected = { it.id == cust.helmetId },
@@ -713,7 +713,7 @@ private fun RiderAndFxTabContent(
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("TIRE TRAIL EFFECT", style = MaterialTheme.typography.labelLarge, color = TrophyGold)
+            Text("رد لاستیک", style = MaterialTheme.typography.labelLarge, color = TrophyGold)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -747,7 +747,7 @@ private fun RiderAndFxTabContent(
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("TURBO & SPEED EFFECT", style = MaterialTheme.typography.labelLarge, color = CyberCyan)
+            Text("جلوهٔ سرعت", style = MaterialTheme.typography.labelLarge, color = CyberCyan)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -826,7 +826,7 @@ private fun SwatchSelectorSection(
                         if (!owned) {
                             Icon(
                                 Icons.Rounded.Lock,
-                                contentDescription = "Locked",
+                                contentDescription = "قفل",
                                 tint = Color.White,
                                 modifier = Modifier.size(14.dp),
                             )
@@ -839,7 +839,7 @@ private fun SwatchSelectorSection(
                         color = TextPrimary,
                     )
                     Text(
-                        text = if (owned) (if (selected) "Active" else "Owned") else "${item.price}c",
+                        text = if (owned) (if (selected) "فعال" else "خریداری شد") else "${item.price} سکه",
                         style = MaterialTheme.typography.labelSmall,
                         color = if (owned) VictoryEmerald else TrophyGold,
                     )

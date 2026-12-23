@@ -245,3 +245,24 @@ fun MotoRushApp(
         }
     }
 }
+
+internal fun openMyket(context: android.content.Context, rate: Boolean) {
+    val page = if (rate) "comment" else "details"
+    fun launch(url: String, storeOnly: Boolean): Boolean {
+        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+        if (storeOnly) intent.setPackage("ir.mservices.market")
+        return try {
+            context.startActivity(intent)
+            true
+        } catch (_: android.content.ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
+    }
+    if (!launch("myket://$page?id=${context.packageName}", true) &&
+        !launch("https://myket.ir/app/${context.packageName}", false)
+    ) {
+        android.widget.Toast.makeText(context, "مایکت یا مرورگر در دسترس نیست", android.widget.Toast.LENGTH_SHORT).show()
+    }
+}

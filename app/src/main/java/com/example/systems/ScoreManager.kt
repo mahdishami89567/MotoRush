@@ -71,7 +71,7 @@ class ScoreManager {
             val coins = 8 * result.completedBackflips
             score += pts
             stuntBonusCoins += coins
-            val label = if (result.completedBackflips > 1) "${result.completedBackflips}x BACKFLIP!" else "BACKFLIP!"
+            val label = if (result.completedBackflips > 1) "${result.completedBackflips} چرخش عقب!" else "چرخش عقب!"
             banners += StuntBanner(label, pts, coins, 0xFF00E5FF.toInt())
         }
 
@@ -83,7 +83,7 @@ class ScoreManager {
             val coins = 9 * result.completedFrontflips
             score += pts
             stuntBonusCoins += coins
-            val label = if (result.completedFrontflips > 1) "${result.completedFrontflips}x FRONTFLIP!" else "FRONTFLIP!"
+            val label = if (result.completedFrontflips > 1) "${result.completedFrontflips} چرخش جلو!" else "چرخش جلو!"
             banners += StuntBanner(label, pts, coins, 0xFFFF6B1A.toInt())
         }
 
@@ -94,7 +94,7 @@ class ScoreManager {
             val coins = 6
             score += pts
             stuntBonusCoins += coins
-            val label = if (result.completedJumpDistM >= 16f) "AMAZING JUMP!" else "LONG JUMP!"
+            val label = if (result.completedJumpDistM >= 16f) "پرش عالی!" else "پرش بلند!"
             banners += StuntBanner(label, pts, coins, 0xFFFFD13B.toInt())
         }
 
@@ -106,14 +106,14 @@ class ScoreManager {
             val coins = 10
             score += pts
             stuntBonusCoins += coins
-            banners += StuntBanner("PERFECT LANDING!", pts, coins, 0xFF22C55E.toInt())
+            banners += StuntBanner("فرود بی‌نقص!", pts, coins, 0xFF22C55E.toInt())
         }
 
         if (landedAnyStunt) {
             if (comboTimerSec > 0f) {
                 comboMultiplier = (comboMultiplier + 1).coerceAtMost(5)
                 if (comboMultiplier >= 2) {
-                    banners += StuntBanner("COMBO x$comboMultiplier!", 50 * comboMultiplier, 5, 0xFFEC4899.toInt())
+                    banners += StuntBanner("ترکیب ×$comboMultiplier!", 50 * comboMultiplier, 5, 0xFFEC4899.toInt())
                 }
             }
             comboTimerSec = 4.5f

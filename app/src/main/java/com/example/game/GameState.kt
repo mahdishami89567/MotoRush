@@ -8,10 +8,10 @@ enum class PlayPhase {
 }
 
 enum class TutorialStep(val headline: String, val detail: String) {
-    ACCELERATE("STEP 1: THROTTLE", "Hold the RIGHT side of the screen to accelerate!"),
-    BRAKE("STEP 2: BRAKE & CONTROL", "Hold the LEFT side to brake or slow down before drops."),
-    AIR_FLIPS("STEP 3: STUNT FLIPS", "Hold BACK or FRONT flip buttons in mid-air to earn bonus coins!"),
-    COMPLETED("ALL SET!", "Reach the checkered finish arch to win stars!"),
+    ACCELERATE("۱. گاز دادن", "برای گاز دادن سمت راست صفحه را نگه دار!"),
+    BRAKE("۲. ترمز و کنترل", "برای ترمز قبل از سرازیری سمت چپ را نگه دار."),
+    AIR_FLIPS("۳. چرخش در هوا", "برای سکهٔ بیشتر در هوا دکمهٔ عقب یا جلو را نگه دار."),
+    COMPLETED("آماده‌ای!", "از خط پایان شطرنجی رد شو تا ستاره بگیری!"),
 }
 
 data class GameHudState(

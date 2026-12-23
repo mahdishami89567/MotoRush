@@ -202,11 +202,11 @@ class MotoRushViewModel(application: Application) : AndroidViewModel(application
                 } else {
                     val newBalance = CoinManager.spend(current.coins, spec.price)
                     if (newBalance == null) {
-                        _toastMessage.value = "Need ${spec.price - current.coins} more coins!"
+                        _toastMessage.value = "${spec.price - current.coins} سکه کم داری!"
                         current
                     } else {
                         soundManager.playVictory()
-                        _toastMessage.value = "${spec.name} unlocked!"
+                        _toastMessage.value = "${spec.name} باز شد!"
                         onSuccess()
                         val updated = current.copy(
                             coins = newBalance,
@@ -231,7 +231,7 @@ class MotoRushViewModel(application: Application) : AndroidViewModel(application
                 val cost = spec.upgradeCost(category, curLvl)
                 val newBalance = CoinManager.spend(current.coins, cost)
                 if (newBalance == null) {
-                    _toastMessage.value = "Need ${cost - current.coins} more coins!"
+                    _toastMessage.value = "${cost - current.coins} سکه کم داری!"
                     current
                 } else {
                     soundManager.playCoin()
@@ -257,12 +257,12 @@ class MotoRushViewModel(application: Application) : AndroidViewModel(application
                 val alreadyOwned = price == 0 || unlockKey in current.unlockedCustomItems
                 val newBalance = if (alreadyOwned) current.coins else CoinManager.spend(current.coins, price)
                 if (newBalance == null) {
-                    _toastMessage.value = "Need ${price - current.coins} more coins for $itemLabel!"
+                    _toastMessage.value = "برای $itemLabel به ${price - current.coins} سکهٔ دیگر نیاز داری!"
                     current
                 } else {
                     if (!alreadyOwned) {
                         soundManager.playStunt()
-                        _toastMessage.value = "$itemLabel unlocked!"
+                        _toastMessage.value = "$itemLabel باز شد!"
                     } else {
                         soundManager.playClick()
                     }
@@ -328,11 +328,11 @@ class MotoRushViewModel(application: Application) : AndroidViewModel(application
             dataStore.updateProgress { current ->
                 val claimed = RewardManager.claimDailyReward(current)
                 if (claimed == null) {
-                    _toastMessage.value = "Daily reward already claimed today!"
+                    _toastMessage.value = "جایزهٔ امروز را قبلاً گرفتی!"
                     current
                 } else {
                     soundManager.playVictory()
-                    _toastMessage.value = "+${claimed.second} Coins claimed!"
+                    _toastMessage.value = "${claimed.second} سکه گرفتی!"
                     claimed.first
                 }
             }
@@ -350,7 +350,7 @@ class MotoRushViewModel(application: Application) : AndroidViewModel(application
                 if (prog.claimed || prog.progress < def.target) return@updateProgress synced
 
                 soundManager.playVictory()
-                _toastMessage.value = "Mission complete! +${def.rewardCoins} Coins"
+                _toastMessage.value = "مأموریت تمام شد! ${def.rewardCoins} سکه گرفتی"
                 val updatedMap = synced.missions + (missionId to prog.copy(claimed = true))
                 synced.copy(
                     coins = CoinManager.credit(synced.coins, def.rewardCoins),
@@ -370,7 +370,7 @@ class MotoRushViewModel(application: Application) : AndroidViewModel(application
                     return@updateProgress current
                 }
                 soundManager.playVictory()
-                _toastMessage.value = "${def.title} claimed! +${def.rewardCoins} Coins"
+                _toastMessage.value = "پاداش ${def.title} را گرفتی! ${def.rewardCoins} سکه"
                 current.copy(
                     coins = CoinManager.credit(current.coins, def.rewardCoins),
                     unlockedAchievements = evaluated,
@@ -392,7 +392,7 @@ class MotoRushViewModel(application: Application) : AndroidViewModel(application
         soundManager.playClick()
         viewModelScope.launch {
             dataStore.resetAllProgress()
-            _toastMessage.value = "Progress reset"
+            _toastMessage.value = "پیشرفت پاک شد"
         }
     }
 
@@ -400,28 +400,28 @@ class MotoRushViewModel(application: Application) : AndroidViewModel(application
         val level = LevelManager.getLevel(levelNumber)
         val bike = MotorcycleCatalog.byId(progress.value.selectedBikeId)
         val starIcons = "*".repeat(stars.coerceIn(1, 3))
-        val text = "I just crushed Level $levelNumber (${level.title}) in MotoRush on my ${bike.name}! " +
-            "[$starIcons] Score: $score | Time: ${"%.2f".format(timeSec)}s. Can you beat my time?"
+        val text = "مرحلهٔ $levelNumber (${level.title}) موتوراش رو با ${bike.name} رد کردم! " +
+            "[$starIcons] امتیاز $score، زمان ${"%.2f".format(timeSec)} ثانیه. می‌تونی سریع‌تر باشی؟"
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "MotoRush Challenge!")
+            putExtra(Intent.EXTRA_SUBJECT, "چالش موتوراش!")
             putExtra(Intent.EXTRA_TEXT, text)
         }
-        val chooser = Intent.createChooser(intent, "Share MotoRush Score")
+        val chooser = Intent.createChooser(intent, "اشتراک امتیاز موتوراش")
         chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(chooser)
     }
 
     fun shareProfileChallenge(context: Context) {
         val p = progress.value
-        val text = "MotoRush Lv.${p.playerLevel()} (${p.playerRankTitle()}): ${p.totalStars()}/90 Stars | " +
-            "High Score: ${p.highestScore} | ${p.unlockedBikeIds.size}/12 Superbikes! Try to beat my record!"
+        val text = "موتوراش، سطح ${p.playerLevel()} (${p.playerRankTitle()}) با ${p.totalStars()} از ۹۰ ستاره. " +
+            "رکوردم ${p.highestScore} امتیازه و ${p.unlockedBikeIds.size} موتور از ۱۲ موتور دارم! می‌تونی رکوردم رو بزنی؟"
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "MotoRush Challenge")
+            putExtra(Intent.EXTRA_SUBJECT, "چالش موتوراش")
             putExtra(Intent.EXTRA_TEXT, text)
         }
-        val chooser = Intent.createChooser(intent, "Challenge a Friend")
+        val chooser = Intent.createChooser(intent, "دوستت را دعوت کن")
         chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(chooser)
     }

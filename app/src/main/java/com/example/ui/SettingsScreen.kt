@@ -81,7 +81,7 @@ fun SettingsScreen(
     ) {
         Column(modifier = Modifier.widthIn(max = 640.dp)) {
             ArcadeTopBar(
-                title = "SETTINGS",
+                title = "تنظیمات",
                 coins = progress.coins,
                 onBack = onBack,
             )
@@ -103,21 +103,21 @@ fun SettingsScreen(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text("AUDIO & HAPTICS", style = MaterialTheme.typography.labelLarge, color = CyberCyan)
+                    Text("صدا و لرزش", style = MaterialTheme.typography.labelLarge, color = CyberCyan)
                     SettingSwitchRow(
-                        label = "Background Music",
+                        label = "موسیقی پس‌زمینه",
                         checked = settings.musicEnabled,
                         testTag = "music_switch",
                         onCheckedChange = { enabled -> onUpdateSettings { it.copy(musicEnabled = enabled) } },
                     )
                     SettingSwitchRow(
-                        label = "Sound Effects & Engine",
+                        label = "صدای موتور و جلوه‌ها",
                         checked = settings.sfxEnabled,
                         testTag = "sfx_switch",
                         onCheckedChange = { enabled -> onUpdateSettings { it.copy(sfxEnabled = enabled) } },
                     )
                     SettingSwitchRow(
-                        label = "Vibration Feedback",
+                        label = "لرزش",
                         checked = settings.vibrationEnabled,
                         testTag = "vibration_switch",
                         onCheckedChange = { enabled -> onUpdateSettings { it.copy(vibrationEnabled = enabled) } },
@@ -134,9 +134,9 @@ fun SettingsScreen(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text("GRAPHICS & CONTROLS", style = MaterialTheme.typography.labelLarge, color = TurboOrange)
+                    Text("تصویر و کنترل‌ها", style = MaterialTheme.typography.labelLarge, color = TurboOrange)
 
-                    Text("Graphics Quality", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                    Text("کیفیت تصویر", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         GraphicsQuality.entries.forEach { q ->
                             FilterChip(
@@ -155,9 +155,9 @@ fun SettingsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Text("Air Flip Sensitivity", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                        Text("حساسیت چرخش در هوا", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                         Text(
-                            text = "${"%.2f".format(settings.controlSensitivity)}x",
+                            text = "${"%.2f".format(settings.controlSensitivity)}×",
                             style = MaterialTheme.typography.labelLarge.copy(fontFamily = JetBrainsMonoFamily),
                             color = CyberCyan,
                         )
@@ -174,37 +174,12 @@ fun SettingsScreen(
                     )
                 }
 
-                // Language Selection Architecture
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(ElevatedCard)
-                        .border(1.dp, CardBorder, RoundedCornerShape(20.dp))
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Text("LANGUAGE", style = MaterialTheme.typography.labelLarge, color = CyberCyan)
-                    val languages = listOf(
-                        "en" to "English",
-                        "es" to "Español",
-                        "fr" to "Français",
-                        "de" to "Deutsch",
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        languages.forEach { (code, name) ->
-                            FilterChip(
-                                selected = settings.languageCode == code,
-                                onClick = { onUpdateSettings { it.copy(languageCode = code) } },
-                                label = { Text(name) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = TurboOrange,
-                                    selectedLabelColor = TextPrimary,
-                                ),
-                            )
-                        }
-                    }
-                }
+                val context = androidx.compose.ui.platform.LocalContext.current
+                Text("زبان بازی فارسی است", color = TextPrimary)
+                OutlinedButton(
+                    onClick = { openMyket(context, rate = false) },
+                    modifier = Modifier.fillMaxWidth().testTag("myket_details"),
+                ) { Text("صفحهٔ موتوراش در مایکت", color = CyberCyan) }
 
                 // Data & Privacy
                 Column(
@@ -216,7 +191,7 @@ fun SettingsScreen(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text("DATA & PRIVACY", style = MaterialTheme.typography.labelLarge, color = TextSecondary)
+                    Text("داده‌ها و حریم خصوصی", style = MaterialTheme.typography.labelLarge, color = TextSecondary)
                     OutlinedButton(
                         onClick = onReplayTutorial,
                         modifier = Modifier
@@ -225,7 +200,7 @@ fun SettingsScreen(
                             .testTag("replay_tutorial_button"),
                         shape = RoundedCornerShape(14.dp),
                     ) {
-                        Text("Replay Interactive Tutorial", color = CyberCyan)
+                        Text("تکرار آموزش بازی", color = CyberCyan)
                     }
                     OutlinedButton(
                         onClick = { showPrivacyDialog = true },
@@ -235,7 +210,7 @@ fun SettingsScreen(
                             .testTag("privacy_policy_button"),
                         shape = RoundedCornerShape(14.dp),
                     ) {
-                        Text("Privacy Policy & Offline Guarantee", color = TextPrimary)
+                        Text("حریم خصوصی و بازی آفلاین", color = TextPrimary)
                     }
                     Button(
                         onClick = { showResetDialog = true },
@@ -246,7 +221,7 @@ fun SettingsScreen(
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = CrashCrimson, contentColor = TextPrimary),
                     ) {
-                        Text("Reset All Progress", style = MaterialTheme.typography.labelLarge)
+                        Text("پاک کردن پیشرفت بازی", style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
@@ -256,8 +231,8 @@ fun SettingsScreen(
     if (showResetDialog) {
         AlertDialog(
             onDismissRequest = { showResetDialog = false },
-            title = { Text("Reset Progress?") },
-            text = { Text("This will erase all unlocked levels, coins, motorcycles, upgrades, and stats. This action cannot be undone.") },
+            title = { Text("پیشرفت بازی پاک شود؟") },
+            text = { Text("همهٔ مراحل بازشده، سکه‌ها، موتورها، ارتقاها و آمار پاک می‌شوند. این کار برگشت‌پذیر نیست.") },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -266,11 +241,11 @@ fun SettingsScreen(
                     },
                     modifier = Modifier.testTag("confirm_reset_button"),
                 ) {
-                    Text("Reset", color = CrashCrimson)
+                    Text("پاک کردن", color = CrashCrimson)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showResetDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { showResetDialog = false }) { Text("انصراف") }
             },
         )
     }
@@ -278,14 +253,14 @@ fun SettingsScreen(
     if (showPrivacyDialog) {
         AlertDialog(
             onDismissRequest = { showPrivacyDialog = false },
-            title = { Text("MotoRush Privacy Policy") },
+            title = { Text("حریم خصوصی موتوراش") },
             text = {
                 Text(
-                    "MotoRush is built offline-first. All gameplay progress, high scores, coins, unlocked bikes, and settings are stored strictly locally on your device using Android DataStore. MotoRush does not collect, track, or transmit personal data to external servers."
+                    "موتوراش آفلاین اجرا می‌شود. پیشرفت بازی، رکوردها، سکه‌ها، موتورها و تنظیمات روی دستگاهت ذخیره می‌شوند. بازی اطلاعات شخصی تو را به سرور ارسال نمی‌کند."
                 )
             },
             confirmButton = {
-                TextButton(onClick = { showPrivacyDialog = false }) { Text("Close") }
+                TextButton(onClick = { showPrivacyDialog = false }) { Text("بستن") }
             },
         )
     }

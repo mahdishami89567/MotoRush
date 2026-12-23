@@ -235,12 +235,12 @@ class GameEngine(
             wasAirbornePrev = bike.isAirborne
 
             if (physResult.airborneFlipJustCompleted != 0) {
-                val txt = if (physResult.airborneFlipJustCompleted > 0) "BACKFLIP!" else "FRONTFLIP!"
-                popups.spawn(txt, "LAND CLEAN!", 0xFF00E5FF.toInt(), bike.x, bike.y + 1.8f, 0.9f)
+                val txt = if (physResult.airborneFlipJustCompleted > 0) "چرخش عقب!" else "چرخش جلو!"
+                popups.spawn(txt, "درست فرود بیا!", 0xFF00E5FF.toInt(), bike.x, bike.y + 1.8f, 0.9f)
             }
 
             if (physResult.crashedByBadLanding) {
-                triggerCrash("Bad landing angle")
+                triggerCrash("زاویهٔ فرود نامناسب")
             }
 
             if (physResult.landedThisFrame && !bike.isCrashed) {
@@ -268,7 +268,7 @@ class GameEngine(
                     banners.forEachIndexed { idx, banner ->
                         popups.spawn(
                             text = banner.title,
-                            subText = "+${banner.points} PTS  +${banner.bonusCoins} COINS",
+                            subText = "${banner.points} امتیاز و ${banner.bonusCoins} سکه",
                             color = banner.color,
                             worldX = bike.x,
                             worldY = bike.y + 2.0f + idx * 1.15f,
@@ -349,7 +349,7 @@ class GameEngine(
                 bike.vx = maxOf(bike.vx + 9.5f, bike.stats.maxSpeedMps * 1.18f)
                 soundManager.playBoost()
                 camera.triggerShake(0.35f)
-                popups.spawn("TURBO BOOST!", "+SPEED", 0xFF00E5FF.toInt(), bike.x, bike.y + 1.6f, 1.0f)
+                popups.spawn("شتاب توربو!", "سرعت بیشتر", 0xFF00E5FF.toInt(), bike.x, bike.y + 1.6f, 1.0f)
             }
 
             if (events.hitBouncePad) {
@@ -357,7 +357,7 @@ class GameEngine(
                 bike.vy = maxOf(bike.vy + 14.5f, 14.0f)
                 bike.vx = maxOf(bike.vx, 12.5f)
                 soundManager.playJump()
-                popups.spawn("MEGA BOUNCE!", "DO A FLIP!", 0xFFFF6B1A.toInt(), bike.x, bike.y + 1.6f, 1.1f)
+                popups.spawn("پرش عظیم!", "بچرخ!", 0xFFFF6B1A.toInt(), bike.x, bike.y + 1.6f, 1.1f)
             }
 
             if (events.crashed) {
@@ -445,7 +445,7 @@ class GameEngine(
                 rotSpeed = (Random.nextFloat() - 0.5f) * 14f,
             )
         }
-        popups.spawn("WIPEOUT!", reason.uppercase(), 0xFFEF4444.toInt(), bike.x, bike.y + 1.5f, 1.3f)
+        popups.spawn("تصادف!", reason.uppercase(), 0xFFEF4444.toInt(), bike.x, bike.y + 1.5f, 1.3f)
         emitHudSnapshot(crashReason = reason)
     }
 

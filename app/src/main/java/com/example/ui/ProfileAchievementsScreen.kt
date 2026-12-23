@@ -83,7 +83,7 @@ fun ProfileAchievementsScreen(
     ) {
         Column(modifier = Modifier.widthIn(max = 700.dp)) {
             ArcadeTopBar(
-                title = "PLAYER PROFILE",
+                title = "نمایهٔ بازیکن",
                 coins = progress.coins,
                 onBack = onBack,
             )
@@ -120,7 +120,7 @@ fun ProfileAchievementsScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.MilitaryTech,
-                                    contentDescription = "Rider Rank",
+                                    contentDescription = "رتبه",
                                     tint = CyberCyan,
                                     modifier = Modifier.size(30.dp),
                                 )
@@ -128,7 +128,7 @@ fun ProfileAchievementsScreen(
                             Spacer(Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "LEVEL ${progress.playerLevel()}",
+                                    text = "سطح ${progress.playerLevel()}",
                                     style = MaterialTheme.typography.labelLarge,
                                     color = CyberCyan,
                                 )
@@ -138,7 +138,7 @@ fun ProfileAchievementsScreen(
                                     color = TextPrimary,
                                 )
                                 Text(
-                                    text = "${progress.totalXp()} XP total",
+                                    text = "${progress.totalXp()} تجربه",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = TextSecondary,
                                 )
@@ -156,7 +156,7 @@ fun ProfileAchievementsScreen(
                             ) {
                                 Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("SHARE", style = MaterialTheme.typography.labelLarge)
+                                Text("اشتراک", style = MaterialTheme.typography.labelLarge)
                             }
                         }
 
@@ -183,23 +183,23 @@ fun ProfileAchievementsScreen(
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Text("CAREER STATS", style = MaterialTheme.typography.titleLarge, color = TrophyGold)
+                        Text("آمار بازی", style = MaterialTheme.typography.titleLarge, color = TrophyGold)
 
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            StatTile("Total Score", "${progress.totalScoreAccumulated}", CyberCyan, Modifier.weight(1f))
-                            StatTile("Best Run Score", "${progress.highestScore}", TrophyGold, Modifier.weight(1f))
+                            StatTile("مجموع امتیاز", "${progress.totalScoreAccumulated}", CyberCyan, Modifier.weight(1f))
+                            StatTile("بهترین امتیاز", "${progress.highestScore}", TrophyGold, Modifier.weight(1f))
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            StatTile("Completed Levels", "$completedLevels / ${LevelManager.totalLevels}", TurboOrange, Modifier.weight(1f))
-                            StatTile("Coin Balance", "${progress.coins}", TrophyGold, Modifier.weight(1f))
+                            StatTile("مراحل تمام‌شده", "$completedLevels / ${LevelManager.totalLevels}", TurboOrange, Modifier.weight(1f))
+                            StatTile("موجودی سکه", "${progress.coins}", TrophyGold, Modifier.weight(1f))
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            StatTile("Unlocked Bikes", "${progress.unlockedBikeIds.size} / $totalBikes", VictoryEmerald, Modifier.weight(1f))
-                            StatTile("Total Stunts", "${progress.totalStunts} (${progress.totalBackflips}B/${progress.totalFrontflips}F)", ElectricViolet, Modifier.weight(1f))
+                            StatTile("موتورهای آزاد", "${progress.unlockedBikeIds.size} / $totalBikes", VictoryEmerald, Modifier.weight(1f))
+                            StatTile("کل حرکات", "${progress.totalStunts} (عقب ${progress.totalBackflips}، جلو ${progress.totalFrontflips})", ElectricViolet, Modifier.weight(1f))
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            StatTile("Total Stars", "${progress.totalStars()} / ${LevelManager.totalLevels * 3}", TrophyGold, Modifier.weight(1f))
-                            StatTile("Distance", "${progress.totalDistanceMeters.toInt()}m", CyberCyan, Modifier.weight(1f))
+                            StatTile("کل ستاره‌ها", "${progress.totalStars()} / ${LevelManager.totalLevels * 3}", TrophyGold, Modifier.weight(1f))
+                            StatTile("مسافت", "${progress.totalDistanceMeters.toInt()} متر", CyberCyan, Modifier.weight(1f))
                         }
                     }
                 }
@@ -216,7 +216,7 @@ fun ProfileAchievementsScreen(
                                 .padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Text("PERSONAL BEST TRACKS", style = MaterialTheme.typography.titleLarge, color = TrophyGold)
+                            Text("بهترین رکوردها", style = MaterialTheme.typography.titleLarge, color = TrophyGold)
                             bestRecords.forEach { rec ->
                                 val lvl = LevelManager.getLevel(rec.levelNumber)
                                 Row(
@@ -224,7 +224,7 @@ fun ProfileAchievementsScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
-                                        text = "L${rec.levelNumber} • ${lvl.title}",
+                                        text = "مرحلهٔ ${rec.levelNumber} • ${lvl.title}",
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = TextPrimary,
                                         modifier = Modifier.weight(1f),
@@ -232,7 +232,7 @@ fun ProfileAchievementsScreen(
                                     StarRow(earnedStars = rec.stars, starSize = 14)
                                     Spacer(Modifier.width(10.dp))
                                     Text(
-                                        text = "${"%.2f".format(rec.bestTimeSec)}s",
+                                        text = "${"%.2f".format(rec.bestTimeSec)} ثانیه",
                                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFamily),
                                         color = CyberCyan,
                                     )
@@ -244,7 +244,7 @@ fun ProfileAchievementsScreen(
 
                 item {
                     Text(
-                        text = "ACHIEVEMENTS",
+                        text = "دستاوردها",
                         style = MaterialTheme.typography.titleLarge,
                         color = TurboOrange,
                         modifier = Modifier.padding(top = 4.dp),
@@ -309,7 +309,7 @@ fun ProfileAchievementsScreen(
                         ) {
                             Text(
                                 text = when {
-                                    claimed -> "CLAIMED"
+                                    claimed -> "گرفته شد"
                                     ready -> "+${def.rewardCoins}"
                                     else -> "$current/${def.targetValue}"
                                 },

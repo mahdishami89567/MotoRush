@@ -90,7 +90,7 @@ fun CoinBadge(
     ) {
         Icon(
             imageVector = Icons.Rounded.MonetizationOn,
-            contentDescription = "Coins",
+            contentDescription = "سکه",
             tint = TrophyGold,
             modifier = Modifier.size(20.dp),
         )
@@ -120,7 +120,7 @@ fun StarRow(
             val active = i <= earnedStars
             Icon(
                 imageVector = Icons.Rounded.Star,
-                contentDescription = if (active) "Earned star" else "Empty star",
+                contentDescription = if (active) "ستارهٔ کسب‌شده" else "ستارهٔ خالی",
                 tint = if (active) TrophyGold else Color(0xFF475569),
                 modifier = Modifier.size(starSize.dp),
             )
@@ -154,7 +154,7 @@ fun ArcadeTopBar(
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = "Back",
+                contentDescription = "بازگشت",
                 tint = TextPrimary,
             )
         }

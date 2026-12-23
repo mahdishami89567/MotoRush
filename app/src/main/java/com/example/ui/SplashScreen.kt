@@ -108,7 +108,7 @@ fun SplashScreen(onFinished: () -> Unit) {
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.moto_rush_icon_1797352950430),
-                    contentDescription = "MotoRush Logo",
+                    contentDescription = "نشان موتوراش",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -118,24 +118,24 @@ fun SplashScreen(onFinished: () -> Unit) {
 
             Text(
                 text = buildAnnotatedString {
-                    withStyle(SpanStyle(color = TextPrimary)) { append("MOTO") }
-                    withStyle(SpanStyle(color = TurboOrange)) { append("RUSH") }
+                    withStyle(SpanStyle(color = TextPrimary)) { append("موتو") }
+                    withStyle(SpanStyle(color = TurboOrange)) { append("راش") }
                 },
                 style = MaterialTheme.typography.displayLarge.copy(
                     fontSize = 46.sp,
                     fontWeight = FontWeight.Bold,
                     fontStyle = FontStyle.Italic,
-                    letterSpacing = 2.sp,
+                    letterSpacing = 0.sp,
                 ),
             )
 
             Spacer(Modifier.height(6.dp))
 
             Text(
-                text = "STUNT • FLIP • CONQUER",
+                text = "بپر، بچرخ، قهرمان شو!",
                 style = MaterialTheme.typography.labelLarge,
                 color = CyberCyan,
-                letterSpacing = 3.sp,
+                letterSpacing = 0.sp,
             )
 
             Spacer(Modifier.height(36.dp))
@@ -151,7 +151,7 @@ fun SplashScreen(onFinished: () -> Unit) {
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "REVING ENGINES...",
+                text = "در حال روشن کردن موتور…",
                 style = MaterialTheme.typography.labelSmall,
                 color = TextSecondary,
             )

@@ -249,7 +249,7 @@ class PlayerDataStore(private val context: Context) {
                     vibrationEnabled = sObj?.optBoolean("vibrationEnabled", true) ?: true,
                     graphicsQuality = quality,
                     controlSensitivity = (sObj?.optDouble("controlSensitivity", 1.0) ?: 1.0).toFloat().coerceIn(0.6f, 1.5f),
-                    languageCode = sObj?.optString("languageCode", "en") ?: "en",
+                    languageCode = "fa",
                 )
 
                 PlayerProgress(

@@ -11,13 +11,13 @@ data class DailyRewardTier(
 
 object RewardManager {
     val tiers: List<DailyRewardTier> = listOf(
-        DailyRewardTier(1, 75, false, "Day 1"),
-        DailyRewardTier(2, 110, false, "Day 2"),
-        DailyRewardTier(3, 150, false, "Day 3"),
-        DailyRewardTier(4, 200, false, "Day 4"),
-        DailyRewardTier(5, 260, false, "Day 5"),
-        DailyRewardTier(6, 340, false, "Day 6"),
-        DailyRewardTier(7, 600, true, "Milestone!"),
+        DailyRewardTier(1, 75, false, "روز ۱"),
+        DailyRewardTier(2, 110, false, "روز ۲"),
+        DailyRewardTier(3, 150, false, "روز ۳"),
+        DailyRewardTier(4, 200, false, "روز ۴"),
+        DailyRewardTier(5, 260, false, "روز ۵"),
+        DailyRewardTier(6, 340, false, "روز ۶"),
+        DailyRewardTier(7, 600, true, "رکورد تازه!"),
     )
 
     fun currentEpochDay(nowMillis: Long = System.currentTimeMillis()): Long =

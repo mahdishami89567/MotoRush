@@ -88,7 +88,7 @@ fun DailyRewardsMissionsScreen(
     ) {
         Column(modifier = Modifier.widthIn(max = 700.dp)) {
             ArcadeTopBar(
-                title = if (selectedSection == 0) "DAILY REWARDS" else "DAILY MISSIONS",
+                title = if (selectedSection == 0) "جوایز روزانه" else "مأموریت‌های روزانه",
                 coins = progress.coins,
                 onBack = onBack,
             )
@@ -111,13 +111,13 @@ fun DailyRewardsMissionsScreen(
                 Tab(
                     selected = selectedSection == 0,
                     onClick = { selectedSection = 0 },
-                    text = { Text("DAILY REWARDS", style = MaterialTheme.typography.labelLarge) },
+                    text = { Text("جوایز روزانه", style = MaterialTheme.typography.labelLarge) },
                     icon = { Icon(Icons.Rounded.CardGiftcard, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 )
                 Tab(
                     selected = selectedSection == 1,
                     onClick = { selectedSection = 1 },
-                    text = { Text("MISSIONS", style = MaterialTheme.typography.labelLarge) },
+                    text = { Text("مأموریت‌ها", style = MaterialTheme.typography.labelLarge) },
                     icon = { Icon(Icons.Rounded.AssignmentTurnedIn, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 )
             }
@@ -146,9 +146,9 @@ fun DailyRewardsMissionsScreen(
                                 )
                                 Spacer(Modifier.width(10.dp))
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text("7-DAY STREAK BONUS", style = MaterialTheme.typography.titleLarge, color = TextPrimary)
+                                    Text("پاداش هفت روز پیاپی", style = MaterialTheme.typography.titleLarge, color = TextPrimary)
                                     Text(
-                                        text = "Current Streak: ${progress.dailyStreak} day(s)",
+                                        text = "روزهای پیاپی بازی ${progress.dailyStreak}",
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = TextSecondary,
                                     )
@@ -207,7 +207,7 @@ fun DailyRewardsMissionsScreen(
                                 ),
                             ) {
                                 Text(
-                                    text = if (canClaimToday) "CLAIM ${RewardManager.tiers[activeDayIdx].coins} COINS" else "CLAIMED TODAY — COME BACK TOMORROW",
+                                    text = if (canClaimToday) "دریافت ${RewardManager.tiers[activeDayIdx].coins} سکه" else "جایزه را گرفتی، فردا برگرد",
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold,
                                 )
@@ -243,7 +243,7 @@ fun DailyRewardsMissionsScreen(
                                         color = CyberCyan,
                                     )
                                     Text(
-                                        text = "+${def.rewardCoins} Coins",
+                                        text = "+${def.rewardCoins} سکه",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = TrophyGold,
                                     )
@@ -274,9 +274,9 @@ fun DailyRewardsMissionsScreen(
                             ) {
                                 Text(
                                     text = when {
-                                        claimed -> "DONE"
-                                        ready -> "CLAIM"
-                                        else -> "ACTIVE"
+                                        claimed -> "انجام شد"
+                                        ready -> "دریافت"
+                                        else -> "فعال"
                                     },
                                     style = MaterialTheme.typography.labelLarge,
                                 )
@@ -313,13 +313,13 @@ private fun DailyTierChip(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = if (isMilestone) "DAY 7★" else "DAY $day",
+            text = if (isMilestone) "روز ۷★" else "روز $day",
             style = MaterialTheme.typography.labelSmall,
             color = if (isMilestone) TurboOrange else TextSecondary,
         )
         Spacer(Modifier.height(4.dp))
         if (isClaimed) {
-            Icon(Icons.Rounded.CheckCircle, contentDescription = "Claimed", tint = VictoryEmerald, modifier = Modifier.size(18.dp))
+            Icon(Icons.Rounded.CheckCircle, contentDescription = "گرفته شد", tint = VictoryEmerald, modifier = Modifier.size(18.dp))
         } else {
             Icon(Icons.Rounded.MonetizationOn, contentDescription = null, tint = TrophyGold, modifier = Modifier.size(18.dp))
         }

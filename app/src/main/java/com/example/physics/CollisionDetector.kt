@@ -49,7 +49,7 @@ class CollisionDetector {
             return CollisionEvents(
                 collectedCoins = newlyCollected,
                 crashed = true,
-                crashReason = "Fell into chasm",
+                crashReason = "سقوط در دره",
                 reachedFinish = false,
             )
         }
@@ -64,7 +64,7 @@ class CollisionDetector {
             return CollisionEvents(
                 collectedCoins = newlyCollected,
                 crashed = true,
-                crashReason = "Rider impact",
+                crashReason = "برخورد موتورسوار",
                 reachedFinish = false,
             )
         }
@@ -82,7 +82,7 @@ class CollisionDetector {
                         return CollisionEvents(
                             collectedCoins = newlyCollected,
                             crashed = true,
-                            crashReason = "Hit saw hazard",
+                            crashReason = "برخورد با اره",
                             reachedFinish = false,
                         )
                     }

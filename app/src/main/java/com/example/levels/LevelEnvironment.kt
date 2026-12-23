@@ -20,8 +20,8 @@ enum class LevelEnvironment(
 ) {
     GREEN_HILLS(
         id = "green_hills",
-        displayName = "Green Hills",
-        subtitle = "Lush countryside ramps & rolling meadows",
+        displayName = "تپه‌های سبز",
+        subtitle = "سکوهای روستایی و تپه‌های سرسبز",
         skyTopColor = 0xFF1B6CA8.toInt(),
         skyBottomColor = 0xFF88D4F7.toInt(),
         sunColor = 0xFFFFE066.toInt(),
@@ -35,8 +35,8 @@ enum class LevelEnvironment(
     ),
     DESERT_RIDE(
         id = "desert_ride",
-        displayName = "Desert Ride",
-        subtitle = "Sun-baked canyons, dunes & boost ramps",
+        displayName = "کویرنوردی",
+        subtitle = "دره‌های آفتابی، تپه‌های شنی و شتاب‌دهنده‌ها",
         skyTopColor = 0xFFC2410C.toInt(),
         skyBottomColor = 0xFFFDE047.toInt(),
         sunColor = 0xFFFFFBEB.toInt(),
@@ -50,8 +50,8 @@ enum class LevelEnvironment(
     ),
     SNOW_MOUNTAINS(
         id = "snow_mountains",
-        displayName = "Snow Mountains",
-        subtitle = "Crisp alpine peaks, ice slopes & deep chasms",
+        displayName = "کوهستان برفی",
+        subtitle = "قله‌های برفی، شیب‌های یخی و دره‌های عمیق",
         skyTopColor = 0xFF0F294A.toInt(),
         skyBottomColor = 0xFF93C5FD.toInt(),
         sunColor = 0xFFE0F2FE.toInt(),
@@ -66,8 +66,8 @@ enum class LevelEnvironment(
     ),
     SUNSET_VALLEY(
         id = "sunset_valley",
-        displayName = "Sunset Valley",
-        subtitle = "Golden-hour ridge jumps & split canyon routes",
+        displayName = "درهٔ غروب",
+        subtitle = "پرش در غروب و دوراهی دره",
         skyTopColor = 0xFF311042.toInt(),
         skyBottomColor = 0xFFFB7185.toInt(),
         sunColor = 0xFFFDBA74.toInt(),
@@ -81,8 +81,8 @@ enum class LevelEnvironment(
     ),
     NEON_CITY(
         id = "neon_city",
-        displayName = "Neon City",
-        subtitle = "Cyberpunk rooftops, turbine pads & laser hazards",
+        displayName = "شهر نئونی",
+        subtitle = "پشت‌بام‌ها، سکوهای پرتاب و لیزرها",
         skyTopColor = 0xFF050816.toInt(),
         skyBottomColor = 0xFF1E1B4B.toInt(),
         sunColor = 0xFF00E5FF.toInt(),
@@ -98,8 +98,8 @@ enum class LevelEnvironment(
     ),
     FOREST_ADVENTURE(
         id = "forest_adventure",
-        displayName = "Forest Adventure",
-        subtitle = "Twilight timber trails, log bridges & technical combos",
+        displayName = "ماجراجویی در جنگل",
+        subtitle = "مسیرهای جنگلی، پل‌های چوبی و حرکات ترکیبی",
         skyTopColor = 0xFF062C24.toInt(),
         skyBottomColor = 0xFF2DD4BF.toInt(),
         sunColor = 0xFFA7F3D0.toInt(),
