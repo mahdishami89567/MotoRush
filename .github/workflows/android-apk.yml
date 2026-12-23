@@ -32,18 +32,18 @@ jobs:
           packages: 'platform-tools platforms;android-36.1 build-tools;36.0.0'
 
       - name: Build unsigned release for local signing
-        run: ./gradlew --no-daemon :app:assembleRelease -PlocalSigning=true -Pstore=${{ matrix.store }}
+        run: ./gradlew --no-daemon :app:assemble${{ matrix.store }}Release -PlocalSigning=true
 
       - uses: actions/upload-artifact@v4
         with:
           name: MotoRush-${{ matrix.store }}
-          path: app/build/outputs/apk/release/*unsigned.apk
+          path: app/build/outputs/apk/*/release/*unsigned.apk
           if-no-files-found: error
           retention-days: 3
 
       - name: Check camera and render motorcycle previews
         if: matrix.store == 'Myket'
-        run: ./gradlew --no-daemon :app:testDebugUnitTest -PlocalSigning=true --tests com.example.BikeRenderTest --tests com.example.MotoRushUnitTest.all130LevelsAreValidAndSpan6Environments --stacktrace
+        run: ./gradlew --no-daemon :app:testMyketDebugUnitTest -PlocalSigning=true --tests com.example.BikeRenderTest --tests com.example.MotoRushUnitTest.all130LevelsAreValidAndSpan6Environments --stacktrace
       - uses: actions/upload-artifact@v4
         if: matrix.store == 'Myket'
         with:

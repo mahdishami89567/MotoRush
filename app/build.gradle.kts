@@ -19,18 +19,32 @@ android {
     }
     minSdk = 24
     targetSdk = 36
-    versionCode = 4
+    versionCode = 5
     versionName = "2.0"
-    val bazaar = providers.gradleProperty("store").orNull == "Bazaar"
-    fun storeValue(key: String, value: String) {
-      buildConfigField("String", key, "\"" + value + "\"")
-    }
-    storeValue("SHOP", if (bazaar) "بازار" else "مایکت")
-    storeValue("SHOP_ID", if (bazaar) "com.farsitel.bazaar" else "ir.mservices.market")
-    storeValue("SHOP_URI", if (bazaar) "bazaar://details?id=" else "myket://details?id=")
-    storeValue("SHOP_WEB", if (bazaar) "https://cafebazaar.ir/app/" else "https://myket.ir/app/")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+  }
+
+  flavorDimensions += "store"
+  productFlavors {
+    for (market in listOf("myket","bazaar")) {
+      create(market) {
+        dimension = "store"
+        val bazaar = market == "bazaar"
+        fun storeValue(key: String, value: String) {
+          buildConfigField("String", key, "\"" + value + "\"")
+        }
+        storeValue("SHOP", if (bazaar) "بازار" else "مایکت")
+        storeValue("SHOP_ID", if (bazaar) "com.farsitel.bazaar" else "ir.mservices.market")
+        storeValue("SHOP_URI", if (bazaar) "bazaar://details?id=" else "myket://details?id=")
+        storeValue("SHOP_WEB", if (bazaar) "https://cafebazaar.ir/app/" else "https://myket.ir/app/")
+        if (!bazaar) {
+          manifestPlaceholders["marketApplicationId"] = "ir.mservices.market"
+          manifestPlaceholders["marketBindAddress"] = "ir.mservices.market.InAppBillingService.BIND"
+          manifestPlaceholders["marketPermission"] = "ir.mservices.market.BILLING"
+        }
+      }
+    }
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
@@ -96,6 +110,7 @@ googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.W
 // Some unused dependencies are commented out below instead of being removed.
 // This makes it easy to add them back in the future if needed.
 dependencies {
+  add("myketImplementation", "ir.myket:billing:2.2")
   implementation(platform(libs.androidx.compose.bom))
   // implementation(platform(libs.firebase.bom))
   // implementation(libs.accompanist.permissions)

@@ -69,7 +69,7 @@ fun MainMenuScreen(
                 TextButton(onClick={ nickname=progress.riderName; avatar=progress.avatar; pane="راننده" },modifier=Modifier.weight(1f).testTag("profile_button")) {
                     Text("${faces[progress.avatar]}  ${progress.riderName}",color=TextPrimary,maxLines=1)
                 }
-                CoinBadge(coins=progress.coins)
+                CoinBadge(coins=progress.coins,onClick={pane="سکه‌ها"})
                 IconButton(onClick=onSettingsClick,modifier=Modifier.testTag("settings_button")) {
                     Icon(Icons.Rounded.Settings,"تنظیمات",tint=TextSecondary)
                 }
@@ -103,6 +103,11 @@ fun MainMenuScreen(
             verticalArrangement=Arrangement.spacedBy(9.dp)) {
             Text(pane,style=MaterialTheme.typography.headlineMedium,color=TextPrimary)
             when(pane) {
+                "سکه‌ها" -> {
+                    Text("موجودی • ${progress.coins} سکه",color=TrophyGold)
+                    CoinShop()
+                    TextButton({pane="جایزه‌ها"}){Text("دریافت سکهٔ رایگان",color=CyberCyan)}
+                }
                 "مسابقه" -> {
                     val maps=listOf("تهران","چالوس","لوت","بزرگراه","باران")
                     Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {

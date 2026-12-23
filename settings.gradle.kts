@@ -19,6 +19,7 @@ dependencyResolutionManagement {
   repositories {
     google()
     mavenCentral()
+    maven("https://maven.myket.ir") { content { includeGroup("ir.myket") } }
   }
 }
 

@@ -35,6 +35,22 @@ class PlayerDataStore(private val context: Context) {
         }
     }
 
+    // Persist delivery and the receipt marker atomically, even across a process restart.
+    suspend fun deliverOnce(receipt:String, amount:Int): Boolean {
+        require(receipt.isNotBlank() && amount in setOf(500,2000,6500))
+        val entry=stringPreferencesKey("delivery_"+receipt)
+        var fresh=false
+        context.motoRushDataStore.edit { prefs ->
+            if (prefs[entry]==null) {
+                val current=prefs[progressKey]?.let { decodeProgress(it) } ?: PlayerProgress()
+                prefs[progressKey]=encodeProgress(current.copy(coins=Math.addExact(current.coins,amount)))
+                prefs[entry]="done"
+                fresh=true
+            }
+        }
+        return fresh
+    }
+
     suspend fun resetAllProgress() {
         context.motoRushDataStore.edit { prefs ->
             val currentSettings = prefs[progressKey]?.let { decodeProgress(it).settings } ?: GameSettings()
