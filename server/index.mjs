@@ -114,6 +114,8 @@ export class RideRoom{
     if(r.players.length===r.capacity)r.start=now+5000
    }
    if(!me)return fail(409)
+   if(me.lastRequest&&now-me.lastRequest<120&&p.action!=="leave")return reply(view(r,p.id,now))
+   me.lastRequest=now
    // Only advance by server time. Polling faster cannot accelerate the bike.
    for(const v of r.players)advance(v,now,r.start)
    if(p.action==="leave"){

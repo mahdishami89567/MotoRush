@@ -9,3 +9,5 @@ assert.equal(view(r,'a',now).players[0].rank,1)
 const old=p.x;advance(p,now+1000,r.start);assert.equal(p.x,old)
 const paused=player('c','idle',5000);control(paused,'gas',5000,5000);advance(paused,6000,5000);const x=paused.x;advance(paused,6000,5000);assert.equal(paused.x,x)
 console.log('PASS: server timing, gear, track finish, ranking and duplicate ticks')
+
+const slow=player("slow","slow network",5000);control(slow,"gas",5000,5000);advance(slow,8500,5000);assert(slow.x>0);console.log("PASS: delayed polling")
