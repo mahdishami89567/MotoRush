@@ -44,7 +44,7 @@ fun MainMenuScreen(
     onGarageClick:()->Unit, onDailyRewardsClick:()->Unit, onMissionsClick:()->Unit,
     onProfileClick:()->Unit, onSettingsClick:()->Unit,
     onRide:(Ride,Int)->Unit={_,_->}, onBonus:(Boolean,Int)->Unit={_,_->},
-    onRider:(String,Int)->Unit={_,_->}, club:Club?=null
+    onRider:(String,Int)->Unit={_,_->}, club:Club?=null, onWorld:()->Unit={}
 ) {
     val bike=MotorcycleCatalog.byId(progress.selectedBikeId)
     var pane by remember { mutableStateOf("") }
@@ -83,6 +83,9 @@ fun MainMenuScreen(
             Button(onClick={onPlayClick(progress.highestUnlockedLevel)},modifier=Modifier.fillMaxWidth().height(60.dp).testTag("play_button"),
                 shape=RoundedCornerShape(18.dp)) {
                 Text("شروع مرحلهٔ ${progress.highestUnlockedLevel}",style=MaterialTheme.typography.titleLarge)
+            }
+            OutlinedButton(onClick=onWorld,modifier=Modifier.fillMaxWidth().height(54.dp)) {
+                Text("سواری سه‌بعدی",style=MaterialTheme.typography.titleLarge,color=CyberCyan)
             }
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(9.dp)) {
                 Tile("مراحل",Icons.Rounded.Flag,"levels_button",onLevelsClick)
@@ -135,8 +138,9 @@ fun MainMenuScreen(
                 }
                 "باشگاه آنلاین" -> if(club!=null) {
                     Text("برای بازی آنلاین اینترنت لازم است. در جام هفتگی نام نمایشی و امتیازت عمومی می‌شود.",color=TextSecondary)
-                    Button({pane="درگ آنلاین";club.notice=""},modifier=Modifier.fillMaxWidth()){Text("رقابت آنلاین • ۲ یا ۴ نفره")}
+                    Button({pane="درگ آنلاین";club.notice=""},modifier=Modifier.fillMaxWidth()){Text("رقابت آنلاین • ۲، ۴ یا ۸ نفره")}
                     OutlinedButton({pane="جام هفته";club.cloud("board",progress)}){Text("جام هفته و رتبه‌بندی",color=CyberCyan)}
+                    OutlinedButton({pane="دوستان و تیم";club.social("profile",progress.riderName)}){Text("دوستان و تیم") }
                     TextButton({pane="ذخیرهٔ ابری";club.notice=""}){Text("ذخیره و بازیابی",color=TextPrimary)}
                 }
                 "جام هفته" -> if(club!=null) {
@@ -153,6 +157,7 @@ fun MainMenuScreen(
                         OutlinedButton({club.connect(code,::launchRace)},enabled=code.length==8){Text("ورود به اتاق",color=CyberCyan)}
                     }
                 }
+                "دوستان و تیم" -> if(club!=null) { SocialPanel(club,progress.riderName) }
                 "درگ آنلاین" -> if(club!=null) {
                     OnlineDragPanel(club,progress.riderName)
                 }

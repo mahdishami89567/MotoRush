@@ -21,9 +21,18 @@ export function control(p,action,now,start){
  if(action==='brake')p.gas=false
  if(action==='shift'&&start&&now>=start&&p.gear<5&&p.v>=[0,10,18,26,34][p.gear]&&now-p.shifted>500){p.gear++;p.shifted=now}
 }
+export function league(score){return score>=165000?"الماس":score>=150000?"طلا":score>=130000?"نقره":"برنز"}
+export function eliminate(r,now){
+ if(r.mode!=="knockout"||!r.start||now<r.start+20000||r.ended)return
+ const stage=Math.floor((now-r.start-20000)/12000)+1
+ if(stage<=(r.eliminations||0))return
+ const active=r.players.filter(p=>!p.left&&!p.finish)
+ if(active.length>1){const last=active.sort((a,b)=>a.x-b.x)[0];last.left=true;last.eliminated=true;last.gas=false}
+ r.eliminations=stage
+}
 export function standings(r){return [...r.players].sort((a,b)=>(a.left-b.left)||((a.finish||Infinity)-(b.finish||Infinity))||b.x-a.x)}
 export function view(r,id,now){
  const ordered=standings(r)
- return {room:r.room,capacity:r.capacity,delay:r.start?Math.max(0,r.start-now):-1,track:TRACK,
-  ended:r.ended||false,players:ordered.map((p,i)=>({name:p.name,x:p.x,speed:Math.round(p.v*3.6),gear:p.gear,me:p.id===id,finished:!!p.finish,left:p.left,rank:i+1,shift:p.gear<5&&p.v>=[0,10,18,26,34][p.gear]}))}
+ return {room:r.room,capacity:r.capacity,mode:r.mode||"drag",spectator:!r.players.some(p=>p.id===id),delay:r.start?Math.max(0,r.start-now):-1,track:TRACK,
+  ended:r.ended||false,players:ordered.map((p,i)=>({name:p.name,slot:p.slot||String(r.players.indexOf(p)),eliminated:!!p.eliminated,league:p.finish?league(Math.max(1,180000-(p.finish-r.start))):"",x:p.x,speed:Math.round(p.v*3.6),gear:p.gear,me:p.id===id,finished:!!p.finish,left:p.left,rank:i+1,shift:p.gear<5&&p.v>=[0,10,18,26,34][p.gear]}))}
 }

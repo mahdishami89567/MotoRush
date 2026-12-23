@@ -147,6 +147,21 @@ class BikeRenderTest {
     }
 
     @Test
+    fun world3dPhysicsAndControls(){
+        val w=com.example.road3d.RoadWorld(com.example.road3d.WorldMap.MOUNTAIN,com.example.road3d.WorldMode.STUNT)
+        w.gas=true
+        repeat(600){w.tick(1f/60)}
+        assertTrue(w.distance>80f)
+        assertTrue(w.status.speed>0)
+        w.steer=1;repeat(70){w.tick(1f/60)}
+        assertTrue(w.lateral in 0f..4.7f)
+        val d=w.distance;w.paused=true;repeat(60){w.tick(1f/60)};assertEquals(d,w.distance,0.001f)
+        w.paused=false;w.gas=false;w.brake=true;repeat(240){w.tick(1f/60)}
+        assertTrue(w.status.speed<5)
+        w.restart=true;w.tick(0f);assertEquals(0,w.status.distance)
+    }
+
+    @Test
     fun renderCatalogAndCheckCamera() {
         val catalog = com.example.entities.MotorcycleCatalog.bikes
         assertEquals(16, catalog.size)

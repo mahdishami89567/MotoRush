@@ -42,6 +42,7 @@ object MotoRoutes {
     const val PROFILE = "profile"
     const val SETTINGS = "settings"
     const val GAME = "game"
+    const val WORLD = "world3d"
 
     fun daily(section: Int): String = "daily/$section"
 }
@@ -117,6 +118,7 @@ fun MotoRushApp(
                 MainMenuScreen(
                     progress = progress,
                     club = viewModel.club,
+                    onWorld = { navController.navigate(MotoRoutes.WORLD) },
                     onRide = { mode,level ->
                         viewModel.startLevel(level,mode=mode)
                         navController.navigate(MotoRoutes.GAME)
@@ -220,6 +222,10 @@ fun MotoRushApp(
                     onResetProgress = { viewModel.resetProgress() },
                     onBack = { navController.popBackStack() },
                 )
+            }
+
+            composable(MotoRoutes.WORLD) {
+                RoadWorldScreen(progress,viewModel.soundManager,onBack={navController.popBackStack()})
             }
 
             composable(MotoRoutes.GAME) {

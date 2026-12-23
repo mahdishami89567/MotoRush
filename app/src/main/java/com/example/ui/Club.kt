@@ -27,33 +27,65 @@ class Club(private val app:Application, private val scope:CoroutineScope,
     var gas by mutableStateOf(false)
         private set
     private var shiftPending = false
+    private var spectator=false
+    var weakNetwork by mutableStateOf(prefs.getBoolean("weak_network",false))
+        private set
+    fun changeWeakNetwork(value:Boolean){weakNetwork=value;prefs.edit().putBoolean("weak_network",value).apply()}
+    var socialState by mutableStateOf<JSONObject?>(null)
+        private set
+    var socialBusy by mutableStateOf(false)
+        private set
+    var socialNotice by mutableStateOf("")
+        private set
+    fun social(action:String,name:String,code:String="",teamName:String=""){
+        if(socialBusy)return
+        socialBusy=true
+        socialNotice="در حال ارتباط…"
+        scope.launch{
+            try{socialState=request("social",JSONObject().put("action",action).put("name",name).put("code",code).put("teamName",teamName));socialNotice=""}
+            catch(e:CancellationException){throw e}
+            catch(e:Exception){socialNotice="درخواست انجام نشد؛ کد و اینترنت را بررسی کن."}
+            finally{socialBusy=false}
+        }
+    }
+    fun reportPlayer(slot:String){
+        val r=raceState?.optString("room").orEmpty()
+        if(r.isBlank()||spectator)return
+        scope.launch{
+            try{request("race3",JSONObject().put("action","report").put("room",r).put("target",slot));notice="گزارش ثبت شد"}
+            catch(e:Exception){notice="ثبت گزارش انجام نشد"}
+        }
+    }
     fun toggleGas() { gas = !gas }
     fun shiftGear() { shiftPending = true }
     fun leaveRace() {
         val oldRoom = raceState?.optString("room").orEmpty()
+        val wasSpectator=spectator
+        spectator=false
         raceJob?.cancel()
         raceJob=null
         raceState=null
         raceBusy=false
         gas=false
         shiftPending=false
-        if(oldRoom.isNotEmpty())scope.launch {
+        if(oldRoom.isNotEmpty()&&!wasSpectator)scope.launch {
             runCatching { request("race3",JSONObject().put("action","leave").put("room",oldRoom)) }
         }
     }
-    fun startRace(action:String,capacity:Int,join:String,name:String) {
+    fun startRace(action:String,capacity:Int,join:String,name:String,mode:String="drag") {
         leaveRace()
+        spectator=action=="spectate"
         raceBusy=true
         notice="در حال اتصال…"
         raceJob=scope.launch {
             try {
-                var state=request("race3",JSONObject().put("action",action).put("capacity",capacity).put("room",join).put("name",name))
+                var state=request("race3",JSONObject().put("action",action).put("capacity",capacity).put("room",join).put("name",name).put("mode",mode))
                 raceState=state
                 raceBusy=false
                 var failures=0
                 while(isActive && !state.optBoolean("ended")) {
-                    delay(if(state.optLong("delay")<0) 900 else 350)
-                    val a=if(shiftPending) "shift" else if(gas) "gas" else "brake"
+                    delay(if(weakNetwork)1200 else if(state.optLong("delay")<0) 900 else 350)
+                    val a=if(spectator) "spectate" else if(shiftPending) "shift" else if(gas) "gas" else "brake"
                     shiftPending=false
                     try {
                         state=request("race3",JSONObject().put("action",a).put("room",state.getString("room")))
@@ -65,7 +97,7 @@ class Club(private val app:Application, private val scope:CoroutineScope,
                         failures++
                         notice="ارتباط ضعیف؛ تلاش برای اتصال دوباره"
                         gas=false
-                        if(failures>=5) throw e
+                        if(failures >= (if(weakNetwork)8 else 5)) throw e
                         delay(minOf(3000L,500L*failures))
                     }
                 }
@@ -120,6 +152,7 @@ class Club(private val app:Application, private val scope:CoroutineScope,
                     "delete" -> {
                         request("delete",JSONObject())
                         ranking=""
+                        socialState=null
                         "اطلاعات آنلاین حذف شد"
                     }
                     else -> {
@@ -127,7 +160,7 @@ class Club(private val app:Application, private val scope:CoroutineScope,
                         val top=r.getJSONArray("top")
                         ranking=(0 until top.length()).joinToString("\n") { i ->
                             val row=top.getJSONObject(i)
-                            "${i+1}.  ${row.getString("name")}    ${row.getInt("score")}"
+                            "${i+1}.  ${row.getString("name")}    ${row.getInt("score")} • ${row.optString("league","")}"
                         }.ifEmpty { "هنوز رکوردی ثبت نشده" }
                         "برترین‌های هفته"
                     }

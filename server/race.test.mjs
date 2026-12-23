@@ -11,3 +11,11 @@ const paused=player('c','idle',5000);control(paused,'gas',5000,5000);advance(pau
 console.log('PASS: server timing, gear, track finish, ranking and duplicate ticks')
 
 const slow=player("slow","slow network",5000);control(slow,"gas",5000,5000);advance(slow,8500,5000);assert(slow.x>0);console.log("PASS: delayed polling")
+const {eliminate,league}=await import("./race.mjs")
+const tournament={mode:"knockout",start:1000,players:[player("a","a",0),player("b","b",0),player("c","c",0)]}
+tournament.players[0].x=50;tournament.players[1].x=40;tournament.players[2].x=20
+eliminate(tournament,21000);assert(tournament.players[2].eliminated)
+eliminate(tournament,21001);assert(!tournament.players[1].eliminated)
+eliminate(tournament,33000);assert(tournament.players[1].eliminated)
+assert.equal(league(166000),"الماس")
+console.log("PASS: knockout timing and league assignment")
