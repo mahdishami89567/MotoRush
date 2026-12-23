@@ -59,7 +59,7 @@ Unit tests: `./gradlew test` · Install on a connected device: `./gradlew instal
 $ANDROID_HOME/build-tools/36.0.0/apksigner verify --print-certs app-release.apk
 # expected signer CN: MotoRush, OU: Game, O: MotoRush, L: Tehran
 $ANDROID_HOME/build-tools/36.0.0/aapt dump badging app-release.apk | head -3
-# expected package: ir.MotoRush (or com.aistudio.motorush.kxmpzq with -PlegacyPackage=true) versionCode=2 versionName=1.1
+# expected package: ir.MotoRush (or com.aistudio.motorush.kxmpzq with -PlegacyPackage=true) versionCode=3 versionName=1.2
 ```
 
 ## 6. Store screenshots (no emulator needed)
@@ -81,7 +81,9 @@ while playing — the game renders the same shapes as the script.
 
 - 30 levels / 6 biomes: Green Hills, Desert Ride, Snow Mountains, Sunset Valley,
   Forest Adventure, Neon City (5 levels each)
-- 8 bikes: Trail Spark 125, Dune Viper 250, AirTrial Zero, Blaze MX 450, Iron Bandit,
-  Titan Cross, Neon Phantom, Apex Valkyrie
+- 15 motorcycles including the Kavir 450, Shahin 800 and Azarakhsh E.
+- Render the catalog and check camera framing with
+  `./gradlew :app:testReleaseUnitTest -PlocalSigning=true --tests com.example.BikeRenderTest`.
+  The output image is written to `app/build/bikes.png`.
 - Controls: hold right half = gas, left half = brake (GameScreen touch zones)
 - Save/progress: DataStore (`PlayerDataStore`), leaderboard repository included

@@ -1,10 +1,10 @@
 # MotoRush (موتوراش)
 
 2D motorcycle stunt racing game for Android — custom physics, 30 levels across 6 biomes,
-8 unlockable bikes, garage/upgrades, daily rewards, missions and achievements. Fully offline.
+15 motorcycles, including two free starter bikes, garage/upgrades, daily rewards, missions and achievements. Fully offline.
 Built with Kotlin + Jetpack Compose + custom Canvas renderer.
 
-**Package:** `ir.MotoRush` or `com.aistudio.motorush.kxmpzq` with `-PlegacyPackage=true` · **Version:** 1.1 (versionCode 2) · **minSdk 24 / targetSdk 36**
+**Package:** `ir.MotoRush` or `com.aistudio.motorush.kxmpzq` with `-PlegacyPackage=true` · **Version:** 1.2 (versionCode 3) · **minSdk 24 / targetSdk 36**
 
 ## Repository layout
 
@@ -20,7 +20,14 @@ BUILD.md             Detailed build/run guide for humans and AI assistants
 ## Quick install
 
 Archived English version 1.0: [`releases/MotoRush-v1.0-release.apk`](releases/MotoRush-v1.0-release.apk)
-Build 1.1 below for the Persian interface and Myket actions.
+Build 1.2 below for the Persian interface, Myket actions and redesigned motorcycles.
+
+## نسخهٔ ۱.۲
+
+در گاراژ با کشیدن انگشت یا دکمه‌های دو طرف نام موتور، بین ۱۵ مدل جابه‌جا شوید.
+کویر ۴۵۰ و MT-09 رایگان هستند. شاهین ۸۰۰ با ۱۶۰ سکه و آذرخش E با ۳۰۰ سکه باز می‌شوند.
+برای دیدن راننده، زبانهٔ «لباس و جلوه‌ها» را انتخاب کنید.
+دوربین در سرعت بالا و هنگام پرش عقب می‌رود تا مسیر بیشتری دیده شود.
 
 ## Quick build (summary)
 
