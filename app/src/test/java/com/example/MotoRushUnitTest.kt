@@ -36,9 +36,9 @@ import org.junit.Test
 class MotoRushUnitTest {
 
     @Test
-    fun all30LevelsAreValidAndSpan6Environments() {
+    fun all130LevelsAreValidAndSpan6Environments() {
         val levels = LevelDefinitions.allLevels
-        assertEquals(30, levels.size)
+        assertEquals(130, levels.size)
         val envs = levels.map { it.environment }.toSet()
         assertEquals(LevelEnvironment.entries.toSet(), envs)
 

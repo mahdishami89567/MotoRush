@@ -211,7 +211,8 @@ class MotorcyclePhysics(
                 } else {
                     0f
                 }
-                val manualGroundLean = airTiltInput * 5.2f * controlSensitivity
+                val manualGroundLean = if (airTiltInput > 0f && bike.vx > 4f && throttleInput > 0f)
+                    airTiltInput * 14f else airTiltInput * 5.2f * controlSensitivity
                 bike.angularVel += (alignTorque + rearSusp.pitchTorque + frontSusp.pitchTorque + wheelieTorque + manualGroundLean) * subDt
                 bike.angularVel = bike.angularVel.coerceIn(-6.5f, 6.5f)
 

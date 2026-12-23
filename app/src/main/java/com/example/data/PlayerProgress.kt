@@ -38,6 +38,11 @@ data class GameSettings(
 )
 
 data class PlayerProgress(
+    val riderName: String = "موتورسوار",
+    val avatar: Int = 0,
+    val wheelDay: Long = -1L,
+    val chestCount: Int = 0,
+    val weekly: Long = -1L,
     val coins: Int = 250,
     val selectedBikeId: String = MotorcycleCatalog.bikes.first().id,
     val unlockedBikeIds: Set<String> = MotorcycleCatalog.starterIds,

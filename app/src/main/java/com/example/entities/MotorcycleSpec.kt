@@ -432,6 +432,15 @@ object MotorcycleCatalog {
             baseStability = 94,
             baseAirControl = 95,
         ),
+        MotorcycleSpec(
+            id = "vip_tala", name = "یوز طلایی", inspiredBy = "نسخهٔ ویژهٔ موتوراش",
+            categoryBadge = "ویژه", tagline = "بدنهٔ طلایی و شتاب مسابقه‌ای",
+            price = 6500, style = BikeStyle.M_CARBON_GP, spokeStyle = WheelSpokeStyle.TURBINE_BLADE,
+            soundProfile = EngineSoundProfile(72f,248f,0.32f,0.19f),
+            defaultPrimaryColor = 0xFFFFB825.toInt(), defaultAccentColor = 0xFF18152A.toInt(),
+            forkColor = 0xFFFFDA72.toInt(), hasTwinExhaust = true, hasAeroWinglets = true,
+            baseMaxSpeed = 99, baseAcceleration = 98, baseHandling = 96, baseStability = 92, baseAirControl = 91,
+        ),
     )
 
     val starterIds = bikes.filter { it.price == 0 }.map { it.id }.toSet()

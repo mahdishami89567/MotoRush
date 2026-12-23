@@ -177,9 +177,9 @@ fun SettingsScreen(
                 val context = androidx.compose.ui.platform.LocalContext.current
                 Text("زبان بازی فارسی است", color = TextPrimary)
                 OutlinedButton(
-                    onClick = { openMyket(context, rate = false) },
-                    modifier = Modifier.fillMaxWidth().testTag("myket_details"),
-                ) { Text("صفحهٔ موتوراش در مایکت", color = CyberCyan) }
+                    onClick = { openShop(context) },
+                    modifier = Modifier.fillMaxWidth().testTag("store_details"),
+                ) { Text("صفحهٔ موتوراش در ${com.example.BuildConfig.SHOP}", color = CyberCyan) }
 
                 // Data & Privacy
                 Column(
@@ -256,7 +256,7 @@ fun SettingsScreen(
             title = { Text("حریم خصوصی موتوراش") },
             text = {
                 Text(
-                    "موتوراش آفلاین اجرا می‌شود. پیشرفت بازی، رکوردها، سکه‌ها، موتورها و تنظیمات روی دستگاهت ذخیره می‌شوند. بازی اطلاعات شخصی تو را به سرور ارسال نمی‌کند."
+                    "بازی اصلی آفلاین است. در باشگاه آنلاین موقعیت موتور در مسابقه با حریف به اشتراک گذاشته می‌شود. با ورود به جام، نام و امتیاز عمومی می‌شود. نسخهٔ پشتیبان فقط با انتخاب ذخیره روی سرور قرار می‌گیرد. برای حذف داده‌ها به باشگاه و ذخیرهٔ ابری برو."
                 )
             },
             confirmButton = {

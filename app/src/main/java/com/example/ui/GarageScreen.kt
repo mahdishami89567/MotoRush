@@ -125,6 +125,7 @@ fun GarageScreen(
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var inspectYawDeg by remember { mutableFloatStateOf(0f) }
+    var showroom by remember { mutableStateOf(false) }
     var presetPitchDeg by remember { mutableFloatStateOf(-5f) }
     val pulseScale = remember { Animatable(1f) }
 
@@ -246,7 +247,7 @@ fun GarageScreen(
                                     .height(222.dp)
                                     .scale(if (page == pagerState.currentPage) pulseScale.value else 1f),
                             ) {
-                                BikePreviewCanvas(
+                                if (showroom) com.example.ui.components.Showroom(pageBike,pageCust, Modifier.fillMaxSize()) else BikePreviewCanvas(
                                     spec = pageBike,
                                     customization = pageCust,
                                     inspectYawDeg = inspectYawDeg,
@@ -324,15 +325,19 @@ fun GarageScreen(
                                     tint = CyberCyan,
                                     modifier = Modifier.size(16.dp),
                                 )
-                                AnglePill("پهلو", inspectYawDeg == 0f && presetPitchDeg == -5f) {
+                                AnglePill("۳بعدی",showroom){showroom=!showroom}
+                                AnglePill("پهلو", !showroom && inspectYawDeg == 0f && presetPitchDeg == -5f) {
+                                    showroom=false
                                     inspectYawDeg = 0f
                                     presetPitchDeg = -5f
                                 }
-                                AnglePill("تک‌چرخ", presetPitchDeg == -18f) {
+                                AnglePill("تک‌چرخ", !showroom && presetPitchDeg == -18f) {
+                                    showroom=false
                                     inspectYawDeg = 14f
                                     presetPitchDeg = -18f
                                 }
-                                AnglePill("مایل", inspectYawDeg != 0f && presetPitchDeg == -5f) {
+                                AnglePill("مایل", !showroom && inspectYawDeg != 0f && presetPitchDeg == -5f) {
+                                    showroom=false
                                     inspectYawDeg = 28f
                                     presetPitchDeg = -5f
                                 }
@@ -343,7 +348,7 @@ fun GarageScreen(
                         Spacer(Modifier.height(10.dp))
 
                         Text(
-                            text = bike.tagline,
+                            text = if(showroom) "برای چرخاندن موتور انگشتت را روی آن بکش." else bike.tagline,
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextSecondary,
                         )

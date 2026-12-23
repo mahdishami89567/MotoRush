@@ -15,6 +15,10 @@ enum class TutorialStep(val headline: String, val detail: String) {
 }
 
 data class GameHudState(
+    val ride: Ride = Ride.STORY,
+    val status: String = "",
+    val nitro: Int = 100,
+    val checkpoint: Boolean = false,
     val levelNumber: Int = 1,
     val levelTitle: String = "",
     val environmentName: String = "",
@@ -42,3 +46,8 @@ data class GameHudState(
     val activeTiltBack: Boolean = false,
     val activeTiltFront: Boolean = false,
 )
+
+enum class Ride(val title:String) {
+    STORY("مراحل"), RACE("رقابت با سه حریف"), CHASE("فرار از پلیس"),
+    FREE("سواری آزاد"), ENDLESS("بی‌پایان"), DUEL("رقابت دونفره"), CUP("جام هفته")
+}

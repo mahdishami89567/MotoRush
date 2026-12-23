@@ -45,6 +45,11 @@ class PlayerDataStore(private val context: Context) {
     companion object {
         fun encodeProgress(p: PlayerProgress): String {
             val root = JSONObject()
+            root.put("riderName",p.riderName)
+            root.put("avatar",p.avatar)
+            root.put("wheelDay",p.wheelDay)
+            root.put("chestCount",p.chestCount)
+            root.put("weekly",p.weekly)
             root.put("coins", p.coins.coerceAtLeast(0))
             root.put("selectedBikeId", p.selectedBikeId)
             root.put("unlockedBikeIds", JSONArray(p.unlockedBikeIds.toList()))
@@ -253,13 +258,18 @@ class PlayerDataStore(private val context: Context) {
                 )
 
                 PlayerProgress(
+                    riderName = root.optString("riderName","موتورسوار").take(18),
+                    avatar = root.optInt("avatar",0).coerceIn(0,4),
+                    wheelDay = root.optLong("wheelDay",-1L),
+                    chestCount = root.optInt("chestCount",0),
+                    weekly = root.optLong("weekly",-1L),
                     coins = root.optInt("coins", 250).coerceAtLeast(0),
                     selectedBikeId = selectedBike,
                     unlockedBikeIds = unlockedBikes,
                     bikeUpgrades = upgrades,
                     bikeCustomizations = customizations,
                     unlockedCustomItems = unlockedItems,
-                    highestUnlockedLevel = root.optInt("highestUnlockedLevel", 1).coerceIn(1, 30),
+                    highestUnlockedLevel = root.optInt("highestUnlockedLevel", 1).coerceIn(1, com.example.levels.LevelManager.totalLevels),
                     levelRecords = records,
                     unlockedAchievements = unlockedAch,
                     claimedAchievements = claimedAch,

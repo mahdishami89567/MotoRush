@@ -116,6 +116,13 @@ fun MotoRushApp(
             composable(MotoRoutes.MAIN_MENU) {
                 MainMenuScreen(
                     progress = progress,
+                    club = viewModel.club,
+                    onRide = { mode,level ->
+                        viewModel.startLevel(level,mode=mode)
+                        navController.navigate(MotoRoutes.GAME)
+                    },
+                    onBonus = viewModel::bonus,
+                    onRider = viewModel::updateRider,
                     onPlayClick = { levelNum ->
                         viewModel.soundManager.playClick()
                         viewModel.startLevel(levelNum)
@@ -217,12 +224,18 @@ fun MotoRushApp(
             composable(MotoRoutes.GAME) {
                 GameScreen(
                     engine = viewModel.gameEngine,
-                    onRetry = { viewModel.restartCurrentLevel() },
+                    onRetry = {
+                        if (viewModel.gameEngine.ride == com.example.game.Ride.DUEL) {
+                            viewModel.club.stopMatch()
+                            navController.popBackStack(MotoRoutes.MAIN_MENU, inclusive=false)
+                        } else viewModel.restartCurrentLevel()
+                    },
                     onNextLevel = { nextNum -> viewModel.startLevel(nextNum) },
                     onShareScore = { lvl, score, stars, timeSec ->
                         viewModel.shareScore(context, lvl, score, stars, timeSec)
                     },
                     onExitToMenu = {
+                        viewModel.club.stopMatch()
                         viewModel.soundManager.pauseEngineLoop()
                         navController.popBackStack(MotoRoutes.MAIN_MENU, inclusive = false)
                     },
@@ -246,11 +259,10 @@ fun MotoRushApp(
     }
 }
 
-internal fun openMyket(context: android.content.Context, rate: Boolean) {
-    val page = if (rate) "comment" else "details"
+internal fun openShop(context: android.content.Context) {
     fun launch(url: String, storeOnly: Boolean): Boolean {
         val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
-        if (storeOnly) intent.setPackage("ir.mservices.market")
+        if (storeOnly) intent.setPackage(com.example.BuildConfig.SHOP_ID)
         return try {
             context.startActivity(intent)
             true
@@ -260,9 +272,9 @@ internal fun openMyket(context: android.content.Context, rate: Boolean) {
             false
         }
     }
-    if (!launch("myket://$page?id=${context.packageName}", true) &&
-        !launch("https://myket.ir/app/${context.packageName}", false)
+    if (!launch(com.example.BuildConfig.SHOP_URI + context.packageName, true) &&
+        !launch(com.example.BuildConfig.SHOP_WEB + context.packageName, false)
     ) {
-        android.widget.Toast.makeText(context, "مایکت یا مرورگر در دسترس نیست", android.widget.Toast.LENGTH_SHORT).show()
+        android.widget.Toast.makeText(context, "فروشگاه یا مرورگر در دسترس نیست", android.widget.Toast.LENGTH_SHORT).show()
     }
 }

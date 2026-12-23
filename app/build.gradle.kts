@@ -19,8 +19,16 @@ android {
     }
     minSdk = 24
     targetSdk = 36
-    versionCode = 3
-    versionName = "1.2"
+    versionCode = 4
+    versionName = "2.0"
+    val bazaar = providers.gradleProperty("store").orNull == "Bazaar"
+    fun storeValue(key: String, value: String) {
+      buildConfigField("String", key, "\"" + value + "\"")
+    }
+    storeValue("SHOP", if (bazaar) "بازار" else "مایکت")
+    storeValue("SHOP_ID", if (bazaar) "com.farsitel.bazaar" else "ir.mservices.market")
+    storeValue("SHOP_URI", if (bazaar) "bazaar://details?id=" else "myket://details?id=")
+    storeValue("SHOP_WEB", if (bazaar) "https://cafebazaar.ir/app/" else "https://myket.ir/app/")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

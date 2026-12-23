@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        legacy: ['false']
+        store: [Myket, Bazaar]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -32,18 +32,20 @@ jobs:
           packages: 'platform-tools platforms;android-36.1 build-tools;36.0.0'
 
       - name: Build unsigned release for local signing
-        run: ./gradlew --no-daemon :app:assembleRelease -PlocalSigning=true -PlegacyPackage=${{ matrix.legacy }}
+        run: ./gradlew --no-daemon :app:assembleRelease -PlocalSigning=true -Pstore=${{ matrix.store }}
 
       - uses: actions/upload-artifact@v4
         with:
-          name: MotoRush-unsigned-legacy-${{ matrix.legacy }}
+          name: MotoRush-${{ matrix.store }}
           path: app/build/outputs/apk/release/*unsigned.apk
           if-no-files-found: error
           retention-days: 3
 
       - name: Check camera and render motorcycle previews
-        run: ./gradlew --no-daemon :app:testDebugUnitTest -PlocalSigning=true --tests com.example.BikeRenderTest --stacktrace
+        if: matrix.store == 'Myket'
+        run: ./gradlew --no-daemon :app:testDebugUnitTest -PlocalSigning=true --tests com.example.BikeRenderTest --tests com.example.MotoRushUnitTest.all130LevelsAreValidAndSpan6Environments --stacktrace
       - uses: actions/upload-artifact@v4
+        if: matrix.store == 'Myket'
         with:
           name: Bike-preview
           path: app/build/bikes.png

@@ -53,9 +53,9 @@ class ExampleRobolectricTest {
         composeRule.onNodeWithTag("levels_button").assertIsDisplayed()
         composeRule.onNodeWithTag("garage_button").assertIsDisplayed()
         composeRule.onNodeWithTag("daily_rewards_button").assertIsDisplayed()
-        composeRule.onNodeWithTag("missions_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("modes").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("profile_button").assertIsDisplayed()
-        composeRule.onNodeWithTag("myket_rate").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("modes").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -105,9 +105,9 @@ class BikeRenderTest {
     @Test
     fun renderCatalogAndCheckCamera() {
         val catalog = com.example.entities.MotorcycleCatalog.bikes
-        assertEquals(15, catalog.size)
+        assertEquals(16, catalog.size)
         val renderer = com.example.game.GameRenderer()
-        val sheet = android.graphics.Bitmap.createBitmap(1200, 1440, android.graphics.Bitmap.Config.ARGB_8888)
+        val sheet = android.graphics.Bitmap.createBitmap(1200, 1728, android.graphics.Bitmap.Config.ARGB_8888)
         val canvas = android.graphics.Canvas(sheet)
         canvas.drawColor(0xFF142139.toInt())
         catalog.forEachIndexed { index, spec ->

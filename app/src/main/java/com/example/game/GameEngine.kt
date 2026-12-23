@@ -105,6 +105,137 @@ class GameEngine(
     private var tutorialStep: TutorialStep = TutorialStep.COMPLETED
     private var tutorialStepTimer: Float = 0f
 
+    var ride = Ride.STORY
+    var onlineX = -100f
+    var onlineFinished = false
+    val distance get() = bike.x
+    private var charge = 100f
+    private var nitroTime = 0f
+    private var checkpointX = 0f
+    private var laps = 0
+    private var covered = 0f
+    private var lastPaidDistance = 0f
+    private var grace = 0f
+    private var wheelie = 0f
+    private val rivals = List(3) { Motorcycle() }
+    private val ghost = Motorcycle()
+    private var policeX = -15f
+    private var pursuitSpeed = 0f
+    private var rank = 1
+    private val botSpeed = FloatArray(3)
+    private var slowTime = 0f
+    private var slowedJump = false
+    private var recoveryUsed = false
+    private var paidScore = 0
+    private var paidCoins = 0
+
+    fun duelResult(message:String) {
+        if (ride==Ride.DUEL) _hudState.value=_hudState.value.copy(status=message)
+    }
+
+    fun boost() {
+        if (phase != PlayPhase.PLAYING || charge < 50 || nitroTime > 0f) return
+        charge -= 50f
+        nitroTime = 1.1f
+        soundManager.playBoost()
+    }
+
+    private fun moveGhost(rider: Motorcycle, x: Float) {
+        val floor = terrain.sampleTerrainOnly(x)
+        rider.x = x
+        rider.y = floor.y + rider.spec.wheelRadiusM + 0.04f
+        rider.angleRad = floor.slopeAngleRad
+        rider.updateWheelWorldPositions()
+        rider.rearWheel.spinAngleRad = x / rider.spec.wheelRadiusM
+        rider.frontWheel.spinAngleRad = rider.rearWheel.spinAngleRad
+    }
+
+    private fun rideStep(dt: Float) {
+        grace = (grace - dt).coerceAtLeast(0f)
+        if (nitroTime > 0f) {
+            nitroTime -= dt
+            bike.vx = minOf(bike.vx + 32f*dt, bike.stats.maxSpeedMps * 1.45f)
+        } else charge = minOf(100f, charge + dt * 4f)
+        if (ride != Ride.DUEL && bike.x > checkpointX + 42f && bike.rearWheel.isGrounded &&
+            abs(terrain.sampleTerrainOnly(bike.x).slopeAngleRad) < 0.14f &&
+            level.gaps.none { bike.x in (it.startX-10f)..(it.endX+2f) } &&
+            activeObstacles.none { abs(it.currentX-bike.x) < 6f }) {
+            checkpointX = bike.x
+            recoveryUsed = false
+            popups.spawn("ذخیره شد", "", 0xFF58FFCA.toInt(), bike.x,bike.y+1.4f,0.65f)
+        }
+        if (!bike.isAirborne) slowedJump = false
+        if (!slowedJump && bike.isAirborne && bike.airTimeSec > 0.5f && abs(bike.vy)<2f && ride != Ride.DUEL) {
+            slowTime = 0.35f
+            slowedJump = true
+        }
+        if (bike.rearWheel.isGrounded && bike.angleRad > 0.32f && tiltBackHeld && bike.vx > 4f) {
+            wheelie += dt
+            if (wheelie >= 0.7f) {
+                charge = minOf(100f, charge + 15f)
+                popups.spawn("تک‌چرخ", "+۱۵ نیترو", 0xFFFFCE65.toInt(),bike.x,bike.y+1.6f,0.65f)
+                wheelie = 0f
+            }
+        } else wheelie = 0f
+        if (ride == Ride.RACE) {
+            rank = 1
+            for (i in rivals.indices) {
+                val r = rivals[i]
+                val slope = terrain.sampleTerrainOnly(r.x + 4f).slopeAngleRad
+                val target = 16f + i*2.3f - abs(slope)*6f + (bike.x-r.x).coerceIn(-12f,12f)*0.15f
+                botSpeed[i] += (target-botSpeed[i])*dt*1.5f
+                moveGhost(r, minOf(level.finishX+2f, r.x+botSpeed[i]*dt))
+                if (r.x > bike.x) rank++
+            }
+        }
+        if (ride == Ride.CHASE) {
+            pursuitSpeed += ((16f + minOf(8f,elapsedTimeSec*0.35f))-pursuitSpeed)*dt
+            policeX = maxOf(bike.x-24f,policeX + pursuitSpeed*dt)
+            moveGhost(ghost,policeX)
+            if (policeX >= bike.x-1f && grace <= 0f) triggerCrash("پلیس بهت رسید")
+        }
+        if (ride == Ride.DUEL) moveGhost(ghost,onlineX)
+    }
+
+    fun recover() {
+        if (phase != PlayPhase.CRASHED || checkpointX <= 0f || recoveryUsed || !crashReported) return
+        recoveryUsed = true
+        val stats = bike.stats
+        bike.reset(checkpointX,terrain.sampleTerrainOnly(checkpointX).y,bike.spec,BikeUpgrades(),bike.customization)
+        bike.stats = stats
+        bike.vx = 8f
+        camera.reset(checkpointX,bike.y,lastViewportW,lastViewportH)
+        policeX = checkpointX-14f
+        grace = 1.5f
+        throttleHeld = false
+        brakeHeld = false
+        tiltBackHeld = false
+        tiltFrontHeld = false
+        phase = PlayPhase.PLAYING
+        soundManager.startEngineLoop()
+        emitHudSnapshot(crashReason = "")
+    }
+
+    private fun continueRoad() {
+        covered += level.finishX
+        laps++
+        level = com.example.levels.LevelDefinitions.road(31 + ((level.levelNumber-31+5)%100))
+        terrain = TerrainPhysics(level)
+        physics = MotorcyclePhysics(terrain)
+        activeCoins = level.coins.map { it.copy(collected=false) }
+        activeObstacles = level.obstacles.map { it.copy() }
+        bike.x = 0f
+        bike.y = bike.spec.wheelRadiusM + 0.1f
+        bike.vy = 0f
+        bike.angleRad = 0f
+        bike.angularVel = 0f
+        bike.updateWheelWorldPositions()
+        camera.reset(0f,0f,lastViewportW,lastViewportH)
+        checkpointX = 0f
+        maxDistanceX = 0f
+        recoveryUsed = false
+    }
+
     fun loadLevel(
         levelNumber: Int,
         bikeSpec: MotorcycleSpec,
@@ -127,6 +258,29 @@ class GameEngine(
         bike.reset(0f, startGround.y, bikeSpec, upgrades, customization)
         camera.reset(0f, startGround.y, lastViewportW, lastViewportH)
 
+        charge = 100f
+        nitroTime = 0f
+        checkpointX = 0f
+        paidScore = 0
+        paidCoins = 0
+        lastPaidDistance = 0f
+        recoveryUsed = false
+        grace = 0f
+        wheelie = 0f
+        slowTime = 0f
+        slowedJump = false
+        rank = 1
+        laps = 0
+        covered = 0f
+        policeX = -15f
+        pursuitSpeed = 0f
+        onlineX = -100f
+        onlineFinished = false
+        for (i in rivals.indices) {
+            botSpeed[i] = 0f
+            rivals[i].reset(-1f-i,0f,com.example.entities.MotorcycleCatalog.bikes[i+1],BikeUpgrades())
+        }
+        ghost.reset(-15f,0f,com.example.entities.MotorcycleCatalog.bikes[6],BikeUpgrades(),BikeCustomization(bodyColor=0xFFFFFFFF.toInt()))
         scoreManager.reset()
         particles.clear()
         popups.clear()
@@ -149,13 +303,13 @@ class GameEngine(
         tiltFrontHeld = false
         dragTiltInput = 0f
 
-        tutorialActive = showInteractiveTutorial || level.isTutorial
+        tutorialActive = showInteractiveTutorial
         tutorialStep = if (tutorialActive) TutorialStep.ACCELERATE else TutorialStep.COMPLETED
         tutorialStepTimer = 0f
 
         soundManager.setEngineProfile(bikeSpec.soundProfile)
         soundManager.startEngineLoop()
-        emitHudSnapshot()
+        emitHudSnapshot("", 0, 0)
     }
 
     fun pause() {
@@ -182,12 +336,14 @@ class GameEngine(
     }
 
     fun stepFrame(dt: Float) {
-        val clampedDt = dt.coerceIn(0.001f, 0.04f)
+        val raw = dt.coerceIn(0.001f, 0.04f)
+        val clampedDt = if (slowTime > 0f) raw*0.45f else raw
         if (phase == PlayPhase.PAUSED) {
             soundManager.updateEngineRpm(0f, 0f, isPausedOrEnded = true)
             return
         }
 
+        slowTime -= raw
         particles.update(clampedDt)
         popups.update(clampedDt)
 
@@ -209,6 +365,7 @@ class GameEngine(
         val buttonTilt = (if (tiltBackHeld) 1f else 0f) - (if (tiltFrontHeld) 1f else 0f)
         val airTilt = (buttonTilt + dragTiltInput).coerceIn(-1.2f, 1.2f)
 
+        if (phase == PlayPhase.PLAYING) rideStep(clampedDt)
         val physResult = physics.step(
             bike = bike,
             obstacles = activeObstacles,
@@ -363,7 +520,7 @@ class GameEngine(
             if (events.crashed) {
                 triggerCrash(events.crashReason)
             } else if (events.reachedFinish && !victoryReported) {
-                triggerVictory()
+                if (phase == PlayPhase.PLAYING) { if (ride == Ride.FREE || ride == Ride.ENDLESS) continueRoad() else triggerVictory() }
             }
         } else if (phase == PlayPhase.CRASHED) {
             crashDelayTimer += clampedDt
@@ -373,12 +530,15 @@ class GameEngine(
                 onGameOver(
                     LevelFailResult(
                         levelNumber = level.levelNumber,
-                        score = scoreManager.score,
-                        coinsCollected = coinsEarnedInRun,
-                        distanceMeters = maxDistanceX.coerceAtLeast(0f),
+                        score = (scoreManager.score-paidScore).coerceAtLeast(0),
+                        coinsCollected = coinsEarnedInRun-paidCoins,
+                        distanceMeters = covered + maxDistanceX-lastPaidDistance,
                         crashReason = _hudState.value.crashReason,
                     )
                 )
+                paidCoins = coinsEarnedInRun
+                paidScore = scoreManager.score
+                lastPaidDistance = covered + maxDistanceX
             }
         }
 
@@ -420,6 +580,13 @@ class GameEngine(
 
     private fun triggerCrash(reason: String) {
         if (bike.isCrashed || phase != PlayPhase.PLAYING) return
+        if (ride == Ride.FREE) {
+            val keep = bike.stats
+            bike.reset(checkpointX,terrain.sampleTerrainOnly(checkpointX).y,bike.spec,BikeUpgrades(),bike.customization)
+            bike.stats = keep
+            bike.vx = 7f
+            return
+        }
         crashesThisAttempt++
         phase = PlayPhase.CRASHED
         crashDelayTimer = 0f
@@ -485,7 +652,7 @@ class GameEngine(
             stuntsCount = scoreManager.stuntCount,
             crashedCount = crashesThisAttempt,
         )
-        val starBonus = stars * 15
+        val starBonus = stars * 15 + (if (ride == Ride.RACE) (4-rank)*25 else 0)
         val totalCoins = level.baseRewardCoins + coinsEarnedInRun + scoreManager.stuntBonusCoins + starBonus
         val finalScore = scoreManager.score + (stars * 250)
 
@@ -496,7 +663,7 @@ class GameEngine(
                 levelNumber = level.levelNumber,
                 completionTimeSec = elapsedTimeSec,
                 score = finalScore,
-                coinsCollected = coinsEarnedInRun,
+                coinsCollected = coinsEarnedInRun - paidCoins,
                 totalCoinsInLevel = activeCoins.size,
                 stuntBonusCoins = scoreManager.stuntBonusCoins,
                 baseLevelCoins = level.baseRewardCoins + starBonus,
@@ -505,7 +672,7 @@ class GameEngine(
                 backflips = scoreManager.backflipCount,
                 frontflips = scoreManager.frontflipCount,
                 perfectLandings = scoreManager.perfectLandingCount,
-                distanceMeters = level.finishX.coerceAtLeast(maxDistanceX),
+                distanceMeters = level.finishX.coerceAtLeast(maxDistanceX) - lastPaidDistance,
                 crashFree = crashesThisAttempt == 0,
             )
         )
@@ -520,6 +687,16 @@ class GameEngine(
         val progress = (bike.x / level.finishX.coerceAtLeast(1f)).coerceIn(0f, 1f)
         _hudState.value = GameHudState(
             levelNumber = level.levelNumber,
+            ride = ride,
+            nitro = charge.toInt(),
+            checkpoint = checkpointX > 0 && !recoveryUsed && crashReported && phase == PlayPhase.CRASHED,
+            status = when (ride) {
+                Ride.RACE -> "رتبهٔ $rank از ۴"
+                Ride.CHASE -> "پلیس • ${(bike.x-policeX).toInt().coerceAtLeast(0)} متر"
+                Ride.ENDLESS, Ride.FREE -> "${(covered+bike.x).toInt()} متر"
+                Ride.DUEL -> if (onlineX == -200f) "ارتباط قطع شد" else if (onlineFinished) "حریف رسید" else if (onlineX < -50) "اتصال…" else if (bike.x >= onlineX) "پیشتازی" else "حریف جلوتر است"
+                else -> ""
+            },
             levelTitle = level.title,
             environmentName = level.environment.displayName,
             isTutorial = tutorialActive,
@@ -531,7 +708,7 @@ class GameEngine(
             speedKmh = (abs(bike.vx) * 3.6f).toInt(),
             coinsCollected = coinsCollectedCount,
             totalCoinsInLevel = activeCoins.size,
-            score = overrideScore ?: scoreManager.score,
+            score = overrideScore ?: if (victoryReported) _hudState.value.score else scoreManager.score,
             comboMultiplier = scoreManager.comboMultiplier,
             stuntCount = scoreManager.stuntCount,
             backflips = scoreManager.backflipCount,
@@ -563,6 +740,8 @@ class GameEngine(
             popups = popups,
             elapsedTimeSec = elapsedTimeSec,
             graphicsQuality = graphicsQuality,
+            terrain = terrain, ride = ride, rivals = rivals, ghost = ghost,
+            boosting = nitroTime > 0f,
         )
     }
 }

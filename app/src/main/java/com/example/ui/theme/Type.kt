@@ -6,9 +6,13 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-val ChakraPetchFamily = FontFamily.SansSerif
-val PlusJakartaSansFamily = FontFamily.SansSerif
-val JetBrainsMonoFamily = FontFamily.SansSerif
+private val vazir = FontFamily(
+    androidx.compose.ui.text.font.Font(com.example.R.font.vazir_regular, FontWeight.Normal),
+    androidx.compose.ui.text.font.Font(com.example.R.font.vazir_bold, FontWeight.Bold)
+)
+val ChakraPetchFamily = vazir
+val PlusJakartaSansFamily = vazir
+val JetBrainsMonoFamily = vazir
 
 val MotoRushTypography = Typography(
     displayLarge = TextStyle(
@@ -60,7 +64,7 @@ val MotoRushTypography = Typography(
     bodyMedium = TextStyle(
         fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 13.sp,
+        fontSize = 14.sp,
         lineHeight = 18.sp,
     ),
     labelLarge = TextStyle(

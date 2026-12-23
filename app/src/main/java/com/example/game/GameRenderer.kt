@@ -64,20 +64,137 @@ class GameRenderer {
         popups: PopupPool,
         elapsedTimeSec: Float,
         graphicsQuality: Int,
+        terrain: com.example.physics.TerrainPhysics, ride: Ride, rivals: List<Motorcycle>,
+        ghost: Motorcycle, boosting: Boolean,
     ) {
         if (width <= 0 || height <= 0) return
         val env = level.environment
 
         drawSkyAndAtmosphere(canvas, width, height, env, camera, elapsedTimeSec, graphicsQuality)
         drawParallaxLayers(canvas, width, height, env, camera, graphicsQuality)
+        val zone = if (level.levelNumber>=31) (level.levelNumber-31)%5 else -1
+        val dark = backdrop(canvas,width,height,camera,zone,elapsedTimeSec)
         drawTerrainAndPlatforms(canvas, width, height, level, camera, graphicsQuality)
         drawFinishArch(canvas, height, level.finishX, camera, level, elapsedTimeSec)
         drawObstacles(canvas, height, obstacles, camera, elapsedTimeSec)
         drawCoins(canvas, width, height, coins, camera, elapsedTimeSec, graphicsQuality)
         drawParticles(canvas, height, particles, camera)
         drawSpeedWindLines(canvas, width, height, bike, elapsedTimeSec, graphicsQuality)
+        if (zone == 3) traffic(canvas,camera,terrain,elapsedTimeSec,width,height)
+        if (ride==Ride.RACE || ride==Ride.CHASE || ride==Ride.DUEL) {
+            for (i in 0 until (if (ride == Ride.RACE) 3 else 1)) {
+                val r = if (ride == Ride.RACE) rivals[i] else ghost
+                val x = camera.toScreenX(r.x,width)
+                val y = camera.toScreenY(r.y,height)
+                val ppm = camera.pixelsPerMeter
+                if (x < -ppm*2 || x>width+ppm*2) continue
+                canvas.save()
+                canvas.translate(0f,-ppm*(0.18f+i*0.19f))
+                canvas.scale(0.82f,0.82f,x,y)
+                drawWorldMotorcycle(canvas,width,height,r,camera)
+                if (ride == Ride.CHASE) {
+                    fillPaint.color=if ((elapsedTimeSec*7).toInt()%2==0) Color.RED else Color.BLUE
+                    canvas.drawCircle(x-ppm*0.7f,y-ppm*0.74f,ppm*0.14f,fillPaint)
+                }
+                canvas.restore()
+            }
+        }
+        val p = camera.pixelsPerMeter
+        canvas.save()
+        canvas.translate(camera.toScreenX(bike.x,width),camera.toScreenY(bike.y,height))
+        canvas.rotate(-bike.angleRad*57.29578f)
+        if (dark && !bike.isCrashed) {
+            scenery.rewind()
+            scenery.moveTo(p*0.7f,-p*0.57f)
+            scenery.lineTo(p*4,-p*0.98f)
+            scenery.lineTo(p*4,p*0.25f)
+            scenery.close()
+            fillPaint.color=0x4CFFF4B3
+            canvas.drawPath(scenery,fillPaint)
+        }
+        if (boosting) {
+            strokePaint.color=0xBB34FBFF.toInt()
+            strokePaint.strokeWidth=p*0.05f
+            for (i in 1..3) canvas.drawLine(-p*0.8f,-p*i*0.15f,-p*(1.8f+i*0.3f),-p*i*0.15f,strokePaint)
+        }
+        canvas.restore()
         drawWorldMotorcycle(canvas, width, height, bike, camera)
         drawPopups(canvas, height, popups, camera)
+    }
+
+    private fun backdrop(c: Canvas, w: Int, h: Int, cam: GameCamera, zone: Int, time: Float): Boolean {
+        val night = if (zone == 4) 1f else (0.5f - 0.5f*cos(time*0.14f))
+        c.drawColor(Color.argb((night*154).toInt(),8,13,47))
+        val u = minOf(w,h)/360f
+        val horizon = h*0.61f
+        val scroll = cam.worldX * 3f
+        fun block(x:Float,y:Float,ww:Float,hh:Float,color:Int) {
+            fillPaint.color=color
+            c.drawRect(x,y,x+ww,y+hh,fillPaint)
+        }
+        if (zone == 0 || zone == 3 || zone == 4) {
+            for (i in 0..(w/(26*u)).toInt()+2) {
+                val x = (26*i - scroll%26f)*u
+                val n = (i + (scroll/26).toInt()) and 31
+                val y = horizon - (48 + (n*41)%61)*u
+                block(x,y,24*u,horizon-y,0xFF273651.toInt())
+                for (j in 1..6) block(x+4*u,y+6*j*u,if (j%2==0) 14*u else 7*u,1.4f*u,0xAAFFDC87.toInt())
+            }
+            if (zone == 0) {
+                val x = w*0.69f - (scroll*0.38f)%(w*0.58f)
+                val y = horizon-152*u
+                block(x-4*u,y,8*u,158*u,0xFFB1BCD2.toInt())
+                block(x-u,y-63*u,2*u,68*u,0xFFD8E7F1.toInt())
+                fillPaint.color=0xFFECE4CB.toInt()
+                c.drawOval(x-18*u,y-12*u,x+18*u,y+10*u,fillPaint)
+                block(x-18*u,y-6*u,36*u,4*u,0xFF283458.toInt())
+                fillPaint.color=0xFFFF5555.toInt()
+                c.drawCircle(x,y-63*u,2*u,fillPaint)
+            }
+        } else if (zone==1 || zone==2) {
+            for (i in 0..(w/(28*u)).toInt()+2) {
+                val x=(28*i-scroll%28f)*u
+                if (zone==1) {
+                    val top=horizon-(42+((i+(scroll/28).toInt())*7)%32)*u
+                    scenery.rewind()
+                    scenery.moveTo(x,top)
+                    scenery.lineTo(x+22*u,horizon)
+                    scenery.lineTo(x-22*u,horizon)
+                    scenery.close()
+                    fillPaint.color=0xFF155444.toInt()
+                    c.drawPath(scenery,fillPaint)
+                } else {
+                    fillPaint.color=0xFFDA8246.toInt()
+                    c.drawOval(x-48*u,horizon-(32+(i%4)*9)*u,x+86*u,horizon+25*u,fillPaint)
+                }
+            }
+        }
+        if (zone==4 || (zone==1 && sin(time*0.32f)>0.25f)) {
+            strokePaint.color=0x889EDBFF.toInt()
+            strokePaint.strokeWidth=1.15f*u
+            for (i in 0..90) {
+                val x=((i*317f+time*61*u)%w)
+                val y=(i*193f+time*270*u)%h
+                c.drawLine(x,y,x-4*u,y+12*u,strokePaint)
+            }
+        }
+        return night>0.45f
+    }
+    private val scenery = Path()
+    private fun traffic(c: Canvas, cam: GameCamera, terrain: com.example.physics.TerrainPhysics, time:Float, w:Int,h:Int) {
+        val ppm=cam.pixelsPerMeter
+        for (i in -1..2) {
+            val wx=(kotlin.math.floor((cam.worldX-time*7f)/10f)+i)*10f+time*7f
+            val x=cam.toScreenX(wx,w)
+            val y=cam.toScreenY(terrain.sampleTerrainOnly(wx).y,h)-ppm*0.44f
+            fillPaint.color=if (i%2==0) 0xFF59829E.toInt() else 0xFF9B5960.toInt()
+            c.drawRoundRect(x-ppm,y-ppm*0.51f,x+ppm,y-ppm*0.12f,ppm*0.1f,ppm*0.1f,fillPaint)
+            c.drawRoundRect(x-ppm*0.64f,y-ppm*0.8f,x+ppm*0.5f,y-ppm*0.36f,ppm*0.18f,ppm*0.18f,fillPaint)
+            fillPaint.color=0xFF172333.toInt()
+            c.drawCircle(x-ppm*0.63f,y-ppm*0.16f,ppm*0.2f,fillPaint)
+            c.drawCircle(x+ppm*0.63f,y-ppm*0.16f,ppm*0.2f,fillPaint)
+            c.drawRect(x-ppm*0.44f,y-ppm*0.72f,x+ppm*0.36f,y-ppm*0.52f,fillPaint)
+        }
     }
 
     private fun drawSpeedWindLines(
@@ -823,6 +940,11 @@ class GameRenderer {
         }
         rod(41f,-71f,26f,-88f,5f,steel)
         rod(21f,-88f,31f,-88f,5f,ink)
+        if (isCrashed) {
+            panel("M-10 -69 L13 -49 2 -47 23 -30 4 -36 7 -43 -12 -51Z",ink)
+            rod(24f,-67f,11f,-56f,2f,chrome)
+            rod(27f,-61f,17f,-53f,2f,steel)
+        }
         if (showRider && !isCrashed) {
             val suit = outfit.colorInt
             val trim = outfit.secondaryColorInt

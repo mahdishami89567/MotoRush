@@ -91,7 +91,7 @@ fun LevelSelectionScreen(
     ) {
         Column(modifier = Modifier.widthIn(max = 700.dp)) {
             ArcadeTopBar(
-                title = "انتخاب مسیر (۳۰)",
+                title = "انتخاب مسیر (۱۳۰)",
                 coins = progress.coins,
                 onBack = onBack,
             )

@@ -122,6 +122,7 @@ fun GameScreen(
         if (hud.phase == PlayPhase.PLAYING) {
             GameplayHudOverlay(
                 hud = hud,
+                onNitro = engine::boost,
                 onPause = { engine.pause() },
                 onTiltBackChange = { held -> engine.tiltBackHeld = held },
                 onTiltFrontChange = { held -> engine.tiltFrontHeld = held },
@@ -149,6 +150,7 @@ fun GameScreen(
             exit = fadeOut(tween(150)),
         ) {
             GameOverOverlay(
+                onRecover = engine::recover,
                 hud = hud,
                 onRetry = onRetry,
                 onHome = onExitToMenu,
@@ -175,6 +177,7 @@ fun GameScreen(
 @Composable
 private fun GameplayHudOverlay(
     hud: GameHudState,
+    onNitro: () -> Unit,
     onPause: () -> Unit,
     onTiltBackChange: (Boolean) -> Unit,
     onTiltFrontChange: (Boolean) -> Unit,
@@ -195,14 +198,14 @@ private fun GameplayHudOverlay(
             ) {
                 // Level & Biome pill
                 Column(
-                    modifier = Modifier
+                    modifier = Modifier.weight(1f,fill=false)
                         .clip(RoundedCornerShape(14.dp))
                         .background(MidnightNavy.copy(alpha = 0.72f))
                         .border(1.dp, CardBorder.copy(alpha = 0.7f), RoundedCornerShape(14.dp))
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                 ) {
                     Text(
-                        text = "مرحلهٔ ${hud.levelNumber} • ${hud.levelTitle}",
+                        text = if(hud.ride==com.example.game.Ride.STORY) "مرحلهٔ ${hud.levelNumber}" else hud.ride.title,
                         style = MaterialTheme.typography.labelLarge,
                         color = TextPrimary,
                     )
@@ -287,6 +290,7 @@ private fun GameplayHudOverlay(
                 }
             }
 
+            if (hud.status.isNotBlank()) Text(hud.status, color=TrophyGold,style=MaterialTheme.typography.labelLarge)
             Spacer(Modifier.height(6.dp))
 
             // Track Progress Indicator
@@ -347,7 +351,7 @@ private fun GameplayHudOverlay(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         HoldTiltButton(
-                            label = "عقب",
+                            label = if (hud.isAirborne) "عقب" else "تک‌چرخ",
                             icon = Icons.AutoMirrored.Rounded.RotateLeft,
                             active = hud.activeTiltBack,
                             accent = CyberCyan,
@@ -374,14 +378,17 @@ private fun GameplayHudOverlay(
                             .border(1.dp, CrashCrimson.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
                             .padding(horizontal = 18.dp, vertical = 10.dp),
                     ) {
-                        Text("چپ را نگه دار • ترمز", style = MaterialTheme.typography.labelSmall, color = TextPrimary)
+                        Text("ترمز", style = MaterialTheme.typography.labelSmall, color = TextPrimary)
                     }
                 }
 
                 // Right: Speedometer + Visual Gas Zone indicator (passes touch through to GameView right half)
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Button(onClick=onNitro,enabled=hud.nitro>=50,modifier=Modifier.testTag("nitro")) {
+                        Text("نیترو ${hud.nitro}٪",style=MaterialTheme.typography.labelLarge)
+                    }
                     Text(
-                        text = "${hud.speedKmh} کیلومتر بر ساعت",
+                        text = "${hud.speedKmh} ک‌م/س",
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFamily),
                         color = TextPrimary,
                         modifier = Modifier
@@ -399,7 +406,7 @@ private fun GameplayHudOverlay(
                             .border(1.5.dp, TurboOrange.copy(alpha = 0.75f), RoundedCornerShape(16.dp))
                             .padding(horizontal = 22.dp, vertical = 12.dp),
                     ) {
-                        Text("راست را نگه دار • گاز", style = MaterialTheme.typography.labelLarge, color = TextPrimary)
+                        Text("گاز", style = MaterialTheme.typography.labelLarge, color = TextPrimary)
                     }
                 }
             }
@@ -476,7 +483,7 @@ private fun PauseOverlay(
         ) {
             Text("توقف", style = MaterialTheme.typography.headlineLarge, color = TextPrimary)
             Text(
-                text = "مرحلهٔ ${hud.levelNumber} • ${hud.levelTitle}",
+                text = if(hud.ride==com.example.game.Ride.STORY) "مرحلهٔ ${hud.levelNumber}" else hud.ride.title,
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextSecondary,
             )
@@ -515,6 +522,7 @@ private fun PauseOverlay(
 
 @Composable
 private fun GameOverOverlay(
+    onRecover: () -> Unit,
     hud: GameHudState,
     onRetry: () -> Unit,
     onHome: () -> Unit,
@@ -565,6 +573,9 @@ private fun GameOverOverlay(
                 }
             }
 
+            if (hud.checkpoint) {
+                Button(onClick=onRecover,modifier=Modifier.fillMaxWidth()) { Text("ادامه از آخرین ایستگاه") }
+            }
             Button(
                 onClick = onRetry,
                 modifier = Modifier
@@ -576,7 +587,7 @@ private fun GameOverOverlay(
             ) {
                 Icon(Icons.Rounded.Refresh, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("تلاش دوباره", style = MaterialTheme.typography.titleLarge)
+                Text(if (hud.ride==com.example.game.Ride.DUEL) "خروج از رقابت" else "تلاش دوباره", style = MaterialTheme.typography.titleLarge)
             }
 
             OutlinedButton(
@@ -603,7 +614,7 @@ private fun VictoryOverlay(
     onShare: () -> Unit,
     onHome: () -> Unit,
 ) {
-    val hasNext = hud.levelNumber < LevelManager.totalLevels
+    val hasNext = hud.ride == com.example.game.Ride.STORY && hud.levelNumber < LevelManager.totalLevels
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -621,7 +632,7 @@ private fun VictoryOverlay(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("پایان!", style = MaterialTheme.typography.displayMedium, color = VictoryEmerald)
+            Text(hud.status.ifBlank { "پایان!" }, style = MaterialTheme.typography.displayMedium, color = VictoryEmerald)
             Text("مرحلهٔ ${hud.levelNumber} • ${hud.levelTitle}", style = MaterialTheme.typography.titleMedium, color = TextSecondary)
 
             StarRow(earnedStars = hud.earnedStars, starSize = 42)

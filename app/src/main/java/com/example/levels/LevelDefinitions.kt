@@ -1,7 +1,35 @@
 package com.example.levels
 
 object LevelDefinitions {
-    val allLevels: List<LevelDefinition> by lazy { buildAll30Levels() }
+    val allLevels: List<LevelDefinition> by lazy { buildAll30Levels() + (31..130).map { road(it) } }
+
+    fun road(n: Int): LevelDefinition {
+        val k = (n - 31).coerceAtLeast(0)
+        val district = k % 5
+        val zones = listOf("تهران • برج میلاد", "جادهٔ چالوس", "دشت لوت", "بزرگراه", "شهر بارانی")
+        val env = listOf(LevelEnvironment.SUNSET_VALLEY, LevelEnvironment.GREEN_HILLS,
+            LevelEnvironment.DESERT_RIDE, LevelEnvironment.NEON_CITY, LevelEnvironment.NEON_CITY)[district]
+        val tier = k / 20 + 1
+        val rnd = kotlin.random.Random(n * 997)
+        val track = TrackBuilder(n, "${zones[district]} • ${k/5+1}",
+            listOf("مسیر شهری", "پیچ‌های کوهستانی", "تپه‌های ماسه‌ای", "سبقت در ترافیک", "شب و باران")[district],
+            env, tier).flat(18f,true)
+        repeat(5 + tier) { i ->
+            val length = rnd.nextInt(13,23).toFloat()
+            val rise = 1.3f + rnd.nextFloat() * (1.2f + tier * 0.25f)
+            when ((rnd.nextInt(6)+i) % 6) {
+                0 -> track.hill(length,rise,coinsAlong=true).hill(length,-rise)
+                1 -> track.bump(length, rise).flat(6f,true)
+                2 -> track.flat(length,true).boostStrip().bump(18f,2f)
+                3 -> track.ramp(12f,2f).gap(2f+tier*0.6f,-1.6f).flat(14f,true)
+                4 -> track.splitPath(24f).flat(10f,true)
+                else -> track.bump(17f,1.6f).bump(16f,1.8f)
+            }
+            track.flat(9f,true)
+        }
+        val result = track.build(30f, 65 + tier*15)
+        return result.copy(targetTimeSec = result.finishX / (13f+tier) + 3f)
+    }
 
     private fun buildAll30Levels(): List<LevelDefinition> = listOf(
         // === BIOME 1: GREEN HILLS (Levels 1-5) ===

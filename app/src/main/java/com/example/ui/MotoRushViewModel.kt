@@ -56,6 +56,8 @@ class MotoRushViewModel(application: Application) : AndroidViewModel(application
         onTutorialCompleted = { markTutorialCompleted() },
     )
 
+    val club = Club(application,viewModelScope,dataStore,gameEngine)
+
     init {
         viewModelScope.launch {
             dataStore.updateProgress { MissionManager.ensureMissionsForToday(it) }
@@ -75,7 +77,26 @@ class MotoRushViewModel(application: Application) : AndroidViewModel(application
         _toastMessage.value = null
     }
 
-    fun startLevel(levelNumber: Int, forceTutorial: Boolean = false) {
+    fun updateRider(name:String, avatar:Int) {
+        viewModelScope.launch { dataStore.updateProgress { it.copy(riderName=name.trim().take(18).ifEmpty { "موتورسوار" },avatar=avatar) } }
+    }
+
+    fun bonus(wheel:Boolean, index:Int) {
+        viewModelScope.launch {
+            dataStore.updateProgress { p ->
+                val day = RewardManager.currentEpochDay()
+                if (wheel && day == p.wheelDay || !wheel && p.totalLevelsCompleted/3 <= p.chestCount)
+                    return@updateProgress p
+                val gift = if (wheel) prizes[index] else 120
+                _toastMessage.value = "$gift سکه گرفتی!"
+                p.copy(coins=CoinManager.credit(p.coins,gift), wheelDay=if(wheel) day else p.wheelDay,
+                    chestCount=p.chestCount + if(wheel) 0 else 1)
+            }
+        }
+    }
+
+    fun startLevel(levelNumber: Int, forceTutorial: Boolean = false, mode: com.example.game.Ride = com.example.game.Ride.STORY) {
+        gameEngine.ride = mode
         val p = progress.value
         val clampedLevel = levelNumber.coerceIn(1, LevelManager.totalLevels)
         _activeLevelNumber.value = clampedLevel
@@ -93,7 +114,7 @@ class MotoRushViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun restartCurrentLevel() {
-        startLevel(_activeLevelNumber.value)
+        startLevel(_activeLevelNumber.value, mode=gameEngine.ride)
     }
 
     fun onAppBackground() {
@@ -119,9 +140,19 @@ class MotoRushViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun handleLevelCompleted(result: GameEngine.LevelFinishResult) {
+        val mode = gameEngine.ride
+        if(mode == com.example.game.Ride.CUP) club.submit(progress.value,result.score)
         viewModelScope.launch {
             dataStore.updateProgress { current ->
                 val earnedTotal = result.baseLevelCoins + result.coinsCollected + result.stuntBonusCoins
+                if (mode != com.example.game.Ride.STORY) {
+                    return@updateProgress current.copy(
+                        coins=CoinManager.credit(current.coins,earnedTotal),
+                        totalDistanceMeters=current.totalDistanceMeters + result.distanceMeters,
+                        highestScore=maxOf(current.highestScore,result.score),
+                        totalLevelsCompleted=current.totalLevelsCompleted + 1,
+                        totalScoreAccumulated=current.totalScoreAccumulated + result.score)
+                }
                 val existing = current.levelRecords[result.levelNumber]
                 val updatedRecord = LevelRecord(
                     levelNumber = result.levelNumber,
@@ -414,7 +445,7 @@ class MotoRushViewModel(application: Application) : AndroidViewModel(application
 
     fun shareProfileChallenge(context: Context) {
         val p = progress.value
-        val text = "موتوراش، سطح ${p.playerLevel()} (${p.playerRankTitle()}) با ${p.totalStars()} از ۹۰ ستاره. " +
+        val text = "موتوراش، سطح ${p.playerLevel()} (${p.playerRankTitle()}) با ${p.totalStars()} از ${LevelManager.totalLevels * 3} ستاره. " +
             "رکوردم ${p.highestScore} امتیازه و ${p.unlockedBikeIds.size} موتور از ${MotorcycleCatalog.bikes.size} موتور دارم! می‌تونی رکوردم رو بزنی؟"
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"

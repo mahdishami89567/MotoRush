@@ -96,9 +96,9 @@ object AchievementManager {
         AchievementDef(
             id = "level_champion",
             title = "قهرمان مراحل",
-            description = "هر ۳۰ مرحله را تمام کن",
+            description = "هر ۱۳۰ مرحله را تمام کن",
             rewardCoins = 750,
-            targetValue = 30,
+            targetValue = com.example.levels.LevelManager.totalLevels,
             progressSelector = { it.levelRecords.values.count { r -> r.completed } },
         ),
     )
