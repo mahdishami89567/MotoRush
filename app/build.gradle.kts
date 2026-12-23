@@ -110,6 +110,7 @@ googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.W
 // Some unused dependencies are commented out below instead of being removed.
 // This makes it easy to add them back in the future if needed.
 dependencies {
+  add("bazaarImplementation", "com.github.cafebazaar.Poolakey:poolakey:2.3.0")
   add("myketImplementation", "ir.myket:billing:2.2")
   implementation(platform(libs.androidx.compose.bom))
   // implementation(platform(libs.firebase.bom))
